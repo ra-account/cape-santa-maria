@@ -39,6 +39,7 @@ html = f"""<!doctype html>
 </head>
 <body>
 {body}
+<script src="live.js"></script>
 <script>
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // A home-screen app can stay open for days: reload when it is reopened after 30 minutes.
