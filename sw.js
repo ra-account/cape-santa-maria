@@ -10,7 +10,7 @@ self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   const own = u.origin === location.origin;
   if (r.method !== "GET" || !(own || /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))) return;
-  const net = (own ? fetch(r.url, { cache: "no-cache" }) : fetch(r)).then(res => {
+  const net = (own ? fetch(r.url, { cache: "no-cache", redirect: r.mode === "navigate" ? "manual" : "follow" }) : fetch(r)).then(res => {
     if (res.ok || res.type === "opaque") {
       const copy = res.clone();
       return caches.open(C).then(c => c.put(r, copy)).then(() => res);
