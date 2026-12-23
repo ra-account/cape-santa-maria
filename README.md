@@ -1,2 +1,6 @@
-# cape-santa-maria
-CSM Fishing Forecast and Reports
+# Cape Santa Maria Offshore
+
+Fishing and boating forecast for Cape Santa Maria, Long Island, Bahamas.
+A planning aid only. The maps and route are not for navigation.
+
+Satellite imagery: Sentinel-2 cloudless by EOX (CC BY 4.0). Shoreline: OpenStreetMap contributors. Depths: GEBCO_2020.
