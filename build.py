@@ -27,14 +27,14 @@ html = f"""<!doctype html>
 <meta property="og:description" content="{about}">
 <meta property="og:image" content="{SITE}icon-512.png">
 <meta property="og:url" content="{SITE}">
-<meta name="theme-color" content="#00778b">
+<meta name="theme-color" content="#005766">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CSM Offshore">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<style>:root{{color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}}body{{margin:0;font:14px system-ui,sans-serif}}img{{max-width:100%}}[hidden]{{display:none!important}}</style>
+<style>:root{{color-scheme:dark;background:#0a1214;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}}body{{margin:0;font:14px system-ui,sans-serif}}img{{max-width:100%}}[hidden]{{display:none!important}}</style>
 {head}
 </head>
 <body>

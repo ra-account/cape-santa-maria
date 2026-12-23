@@ -3,21 +3,15 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
 <style>
-/* Bahamian flag palette (aquamarine #00778b, gold #ffc72c, black). Light by default for reading outdoors; Night mode or a dark theme choice switches.
+/* Bahamian flag palette (aquamarine #00778b, gold #ffc72c, black). Dark is the standard look; the Light mode button switches and is remembered.
    Layout: header, conditions now, week, chosen day beside the map, then best times, the cut and detail. */
-:root{--paper:#f3f8f9;--panel:#ffffff;--line:#d5e4e7;--edge:#aec7cd;--ink:#0f1719;--mute:#506469;--shoal:#dcf0f3;
---mag:#00778b;--gold:#ffc72c;--tag:#855c00;--go:#1d7745;--rough:#955800;--stop:#b42318;--sun:#ffc72c;--head:#00778b;
---mw:#cde9f0;--ml:#f2eed9;--mc:#88a38d;--mr:#ffffff;--my:#ffdf8c;--my2:#d69f1c;--mh:#ffffff;--route:#0f1719;--d1:#00778b;--d5:#22618f;--dk:#453f93;color-scheme:light;
---disp:"Montserrat","Segoe UI",system-ui,sans-serif;--ui:"Source Sans 3","Segoe UI",system-ui,sans-serif}
-:root[data-theme="dark"]{--paper:#0a1214;--panel:#121e21;--line:#24393e;--edge:#3a585f;--ink:#e9f3f4;--mute:#96adb2;--shoal:#173339;
+:root{--paper:#0a1214;--panel:#121e21;--line:#24393e;--edge:#3a585f;--ink:#e9f3f4;--mute:#96adb2;--shoal:#173339;
 --mag:#3fc1d5;--gold:#ffc72c;--tag:#ffc72c;--go:#52d18c;--rough:#f0ae3e;--stop:#ff7d72;--sun:#ffc72c;--head:#005766;
---mw:#0c2b37;--ml:#24372f;--mc:#56796a;--mr:#8a9ea6;--my:#a9904a;--my2:#60522a;--mh:#081012;--route:#ffc72c;--d1:#5fd0e3;--d5:#86b4ea;--dk:#b6a9ee;color-scheme:dark}
+--mw:#0c2b37;--ml:#24372f;--mc:#56796a;--mr:#8a9ea6;--my:#a9904a;--my2:#60522a;--mh:#081012;--route:#ffc72c;--d1:#5fd0e3;--d5:#86b4ea;--dk:#b6a9ee;color-scheme:dark;
+--disp:"Montserrat","Segoe UI",system-ui,sans-serif;--ui:"Source Sans 3","Segoe UI",system-ui,sans-serif}
 :root[data-mode="light"]{--paper:#f3f8f9;--panel:#ffffff;--line:#d5e4e7;--edge:#aec7cd;--ink:#0f1719;--mute:#506469;--shoal:#dcf0f3;
 --mag:#00778b;--gold:#ffc72c;--tag:#855c00;--go:#1d7745;--rough:#955800;--stop:#b42318;--sun:#ffc72c;--head:#00778b;
 --mw:#cde9f0;--ml:#f2eed9;--mc:#88a38d;--mr:#ffffff;--my:#ffdf8c;--my2:#d69f1c;--mh:#ffffff;--route:#0f1719;--d1:#00778b;--d5:#22618f;--dk:#453f93;color-scheme:light}
-:root[data-mode="dark"]{--paper:#0a1214;--panel:#121e21;--line:#24393e;--edge:#3a585f;--ink:#e9f3f4;--mute:#96adb2;--shoal:#173339;
---mag:#3fc1d5;--gold:#ffc72c;--tag:#ffc72c;--go:#52d18c;--rough:#f0ae3e;--stop:#ff7d72;--sun:#ffc72c;--head:#005766;
---mw:#0c2b37;--ml:#24372f;--mc:#56796a;--mr:#8a9ea6;--my:#a9904a;--my2:#60522a;--mh:#081012;--route:#ffc72c;--d1:#5fd0e3;--d5:#86b4ea;--dk:#b6a9ee;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 var(--ui)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--paper)}
@@ -116,7 +110,7 @@ h2[id]{scroll-margin-top:56px}
 <div class="wrap">
 <header class="hero">
 <svg class="bathy" id="bathy" viewBox="-1500 120 3300 1150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-<div><div class="kicker"><span><svg class="flag" viewBox="0 0 200 100" role="img" aria-label="Flag of The Bahamas"><rect width="200" height="100" fill="#00778b"/><rect y="33.33" width="200" height="33.34" fill="#ffc72c"/><path d="M0 0L86.6 50L0 100Z" fill="#000"/></svg>Long Island, Bahamas · 23°41′N 75°20′W</span><button type="button" class="mode" id="mode">Night mode</button></div>
+<div><div class="kicker"><span><svg class="flag" viewBox="0 0 200 100" role="img" aria-label="Flag of The Bahamas"><rect width="200" height="100" fill="#00778b"/><rect y="33.33" width="200" height="33.34" fill="#ffc72c"/><path d="M0 0L86.6 50L0 100Z" fill="#000"/></svg>Long Island, Bahamas · 23°41′N 75°20′W</span><button type="button" class="mode" id="mode">Light mode</button></div>
 <h1>Cape Santa Maria Offshore</h1>
 <p>Fishing and boating forecast: wahoo, mahi, tuna and marlin</p></div>
 <svg class="marlin" viewBox="14 0 512 266" aria-hidden="true" focusable="false"><g transform="rotate(-12 272 115)" fill="#ffc72c"><path d="M188 146 C180 160 166 172 146 180 C156 164 160 152 160 140 Z"/><path d="M152 104 C144 94 132 88 118 86 C126 94 128 104 128 111 Z"/><path d="M520 100 L405 103 C392 96 374 86 354 82 C350 62 338 40 314 18 C316 44 310 64 290 76 C258 84 214 88 176 98 C146 106 118 112 94 115 C82 96 66 68 34 38 C46 78 58 100 68 119 C58 140 44 170 26 206 C56 180 80 146 96 125 C130 130 180 149 248 157 C300 162 346 154 374 139 C390 130 406 122 432 116 C420 113 412 111 404 109 Z"/><path d="M338 134 C318 154 288 184 236 200 C268 174 288 150 308 134 Z" stroke="#00778b" stroke-width="4"/><circle cx="389" cy="104" r="5" fill="#00596a"/></g></svg>
@@ -616,10 +610,10 @@ function helm(){const el=$("helm"),ms=local(Date.now()),tdy=new Date(ms).toISOSt
  const [lit,ph]=moonInfo(tdy);
  out.push(tile(h<ev.sr?"Sunrise":"Sunset",fmt(h<ev.sr?ev.sr:ev.ss),`Moon ${lit}% lit, ${ph.toLowerCase()}`));
  el.hidden=false;el.innerHTML=out.join("")}
-const root=document.documentElement,modeNow=()=>root.dataset.mode||(root.dataset.theme==="dark"?"dark":"light");
-const modeLabel=()=>$("mode").textContent=modeNow()==="dark"?"Day mode":"Night mode";
-try{const m=localStorage.getItem("cs-mode");if(m==="light"||m==="dark")root.dataset.mode=m}catch(e){}
-$("mode").addEventListener("click",()=>{root.dataset.mode=modeNow()==="dark"?"light":"dark";try{localStorage.setItem("cs-mode",root.dataset.mode)}catch(e){}modeLabel()});
+const root=document.documentElement,modeNow=()=>root.dataset.mode==="light"?"light":"dark";
+const modeLabel=()=>$("mode").textContent=modeNow()==="dark"?"Light mode":"Dark mode";
+try{const m=localStorage.getItem("cs-theme");if(m==="light"||m==="dark")root.dataset.mode=m}catch(e){}
+$("mode").addEventListener("click",()=>{root.dataset.mode=modeNow()==="dark"?"light":"dark";try{localStorage.setItem("cs-theme",root.dataset.mode)}catch(e){}modeLabel()});
 modeLabel();
 /* the masthead backdrop is the real seafloor around the Cape */
 $("bathy").innerHTML=`<g fill="none" stroke="#ffffff" stroke-width="1.2">${["1","5","K"].map(k=>`<path d="${depthPath[k]}" vector-effect="non-scaling-stroke"/>`).join("")}<path d="${P.land}" vector-effect="non-scaling-stroke"/></g>`;
