@@ -6,3 +6,4 @@ A planning aid only. The maps and route are not for navigation.
 Satellite imagery: Sentinel-2 cloudless by EOX (CC BY 4.0). Shoreline: OpenStreetMap contributors. Depths: GEBCO_2020.
 Live wind, waves and water temperature: Open-Meteo.com (CC BY 4.0).
 Water temperature map: GOES-19 (NOAA CoastWatch). `sst.py` fetches it and a GitHub Action publishes it to the `sst-data` branch every 3 hours.
+Fishing zones: `zones.py` scores depth (GEBCO_2020, in `depth.npz`), water temperature, surface current (NOAA RTOFS) and chlorophyll (NASA GIBS). A GitHub Action publishes the result to the `zones-data` branch every 6 hours.

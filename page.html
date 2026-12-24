@@ -101,6 +101,7 @@ ul{padding-left:18px;margin:6px 0}
 #cutbar{--go:#2a9d63;--rough:#eaa51c;--stop:#cf4436}
 .win{border-top:3px solid var(--mag)}
 .win:first-child{border-top-color:var(--gold)}
+.zone .meter{margin:10px 0 0}.zone .meter+p{margin:0}.nav a[hidden]{display:none}
 .win strong{display:block;font:600 20px/1.35 var(--disp)}
 .report h3{margin-top:18px;color:var(--mag)}.report h3:first-child{margin-top:0}
 .tall{max-height:520px;overflow:auto}
@@ -121,7 +122,7 @@ h2[id]{scroll-margin-top:56px}
 <div class="alert" id="stale" hidden></div>
 <div class="helm" id="helm" aria-label="Right now" hidden></div>
 <div class="alert" id="headline" hidden></div>
-<nav class="nav" aria-label="Sections"><a href="#best-times">Best times</a><a href="#the-cut">The cut</a><a href="#hours">Hour by hour</a><a href="#full-report">Full report</a><a href="#month-ahead">30 days</a></nav>
+<nav class="nav" aria-label="Sections"><a href="#where-to-fish" id="zonenav" hidden>Where to fish</a><a href="#best-times">Best times</a><a href="#the-cut">The cut</a><a href="#hours">Hour by hour</a><a href="#full-report">Full report</a><a href="#month-ahead">30 days</a></nav>
 
 <h2>The week at a glance</h2>
 <p class="sm">Big number is fishability out of 10. Top edge: green go, amber rough, red stay in. Tap a day.</p>
@@ -132,7 +133,7 @@ h2[id]{scroll-margin-top:56px}
  <section class="panel" id="day" aria-live="polite"></section>
  <section class="panel">
   <h3 id="maphead">Wind over the Cape</h3>
-  <div class="btns seg"><button type="button" class="btn" data-base="sat">Satellite</button><button type="button" class="btn" data-base="chart">Chart</button><button type="button" class="btn" data-base="temp" hidden>Water temp</button></div>
+  <div class="btns seg"><button type="button" class="btn" data-base="sat">Satellite</button><button type="button" class="btn" data-base="chart">Chart</button><button type="button" class="btn" data-base="temp" hidden>Water temp</button><button type="button" class="btn" id="zonebtn" hidden>Fishing zones</button></div>
   <p class="btns"><button class="btn" data-view="cut">The cut</button><button class="btn" data-view="north">North end</button><button class="btn" data-view="wide">Wider area</button><button class="btn" data-view="off">Offshore</button><button class="btn" data-view="temp" hidden>North and west</button><span class="zoom"><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zout" aria-label="Zoom out">−</button></span></p>
   <svg id="map" role="img" aria-label="Map of north Long Island around Cape Santa Maria with wind arrows"></svg>
   <div id="sst" class="sst" hidden><p class="status"></p><div class="key"><div class="ramp"></div><div class="ends sm"><span></span><span></span><span></span></div><p class="spot" aria-live="polite"></p></div></div>
@@ -140,6 +141,13 @@ h2[id]{scroll-margin-top:56px}
  </section>
 </div>
 <div class="tiles" id="tiles"></div>
+
+<section id="zonebox" hidden>
+<h2 id="where-to-fish">Where to fish</h2>
+<div id="zonehead"></div>
+<div class="cols" id="zonelist"></div>
+<p class="sm" id="zonefoot"></p>
+</section>
 
 <h2 id="best-times">Best times to fish</h2>
 <p id="besthead"></p>
@@ -442,7 +450,8 @@ function map(){const d=D[i],W=view.W,H=W*.95,x0=sx(view.X)-W/2,y0=sy(view.Y)-H/2
  document.querySelectorAll("[data-base]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.base===base));
  $("maphead").textContent=temp?"Water temperature near the Cape":"Wind over the Cape";document.querySelector('[data-view="temp"]').hidden=!temp;
  if(window.SST)SST.draw(view,temp,u);
- $("mapnote").textContent=temp?SST.note:`Arrows point the way the wind blows: from ${d.dir}, about ${w} knots. Drag to move the map. Dashed gold line: the route from the boat launch. ${W>500?"Colored lines mark 100, 500 and 1,000 meters of water from the GEBCO grid (points about 450 m apart, so approximate). ":""}${sat?"Satellite picture from 2016, so sandbars may have moved. ":""}The launch, cut, resort and route were placed by hand by the page owner. Other names come from OpenStreetMap and have not been checked. Not for navigation.`}
+ $("mapnote").textContent=temp?SST.note:`Arrows point the way the wind blows: from ${d.dir}, about ${w} knots. Drag to move the map. Dashed gold line: the route from the boat launch. ${W>500?"Colored lines mark 100, 500 and 1,000 meters of water from the GEBCO grid (points about 450 m apart, so approximate). ":""}${sat?"Satellite picture from 2016, so sandbars may have moved. ":""}The launch, cut, resort and route were placed by hand by the page owner. Other names come from OpenStreetMap and have not been checked. Not for navigation.`;
+ if(window.ZONES)ZONES.draw(view,u)}
 function tiles(){const d=D[i],[lit,ph]=moonInfo(d.date),ev=events(d.date),water=DATA.water||{};
  const T=[["Wind",w+" kt","from "+esc(d.dir)],["Seas",s+" ft",d.per?"period about "+esc(d.per):"offshore"],["Model gusts",d.gust==null?"–":esc(d.gust)+" kt",d.gust==null?"no figure":d.gust<=d.kt?"below the official wind":"daytime peak"],["Rain",esc(d.rain)||"–",esc(d.sky)],["Air",d.hi==null?"–":esc(d.hi)+"° / "+esc(d.lo)+"°F","high and low"],["Water",esc(water.now)||"–",esc(water.note)],["Moon",lit+"% lit",ph],["Sun",fmt(ev.sr),"sets "+fmt(ev.ss)]];
  $("tiles").innerHTML=T.map(t=>`<div><span class="sm">${t[0]}</span><strong>${t[1]}</strong><span class="sm">${t[2]}</span></div>`).join("")}
@@ -567,6 +576,7 @@ $("sources").innerHTML=[
  "Satellite pictures: "+link("https://cloudless.eox.at","EOxCloudless")+" by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), "+link("https://creativecommons.org/licenses/by/4.0/","CC BY 4.0")+". Cropped and recolored for this page. About 10 m per pixel, so small rocks and channels do not show.",
  "Depth lines drawn from the "+link("https://coastwatch.pfeg.noaa.gov/erddap/griddap/GEBCO_2020.html","GEBCO_2020 Grid")+" (GEBCO Compilation Group, 2020), read through NOAA CoastWatch. Its points are about 450 m apart and it is unreliable in the shallows.",
  "Water temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". Water under cloud is left blank.",
+ "Fishing zones (website only): the same water temperature, surface current from "+link("https://registry.opendata.aws/noaa-rtofs/","NOAA's RTOFS ocean model")+", chlorophyll from the NOAA-20, NOAA-21 and PACE satellites through "+link("https://worldview.earthdata.nasa.gov/","NASA GIBS")+", and GEBCO_2020 depths. The scoring was made for this page and has not been tested against catches.",
  "Sun and moon times are calculated for the Cape.",
  "For your own live check: "+link("https://www.windy.com/23.680/-75.340?waves,23.680,-75.340,8","Windy map at the Cape")+". Its numbers are not in this page."
 ].filter(Boolean).map(x=>`<li>${x}</li>`).join("");

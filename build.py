@@ -41,6 +41,7 @@ html = f"""<!doctype html>
 {body}
 <script src="live.js"></script>
 <script src="sst.js"></script>
+<script src="zones.js"></script>
 <script src="install.js"></script>
 <script>
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
