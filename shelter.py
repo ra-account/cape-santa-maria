@@ -4,11 +4,17 @@ Run by hand:  python3 shelter.py && python3 build.py     Needs: numpy. Only need
 For each point 0.6 nm apart, rays go out in every direction. A ray that meets land, or crosses the Great Bahama Bank from the
 south (too shallow for ocean swell), brings no ocean waves. Three tables come out, for directions 0 to 180 degrees:
   swell  share of swell height that arrives past the island. Swell is spread as cos^24 of half the angle (s = 12)
-  sea    the same for wind waves, which spread wider: cos^10 (s = 5). Goda's usual range is 10 at the peak for wind waves, 25+ for swell
+  sea    the same for wind waves, which spread much wider: cos^2.2
   fetch  miles of open water, land to point, over which the wind builds new chop, averaged over the blocked directions
 The page adds them as energy (leeFt in page.html): offshore height is split into wind waves (at most the fully developed height for the
-wind, 0.0214 U^2 m) and swell; new chop is the JONSWAP fetch law, 0.0016 U sqrt(F/g). BEND is a small allowance for swell bent round
-the shore and over the shelf, a judgement. No local wave measurement was found to check any of this against."""
+wind, 0.0214 U^2 m) and swell; new chop is the JONSWAP fetch law, CHOP U sqrt(F/g). BEND is swell bent round the shore.
+
+BEND, CHOP and the wind-wave spread were fitted to NDBC wave buoys behind other islands in easterly wind (6-hour means, 2014 to 2026,
+wave period 10 s or less), each against a buoy on the open side. Share of the open side height, measured and fitted:
+  Puerto Rico west 41115 0.59 0.61; Lanai southwest 51213 0.52 0.47; Oahu west 51212 0.57 0.50, southwest 51204 0.60 0.62,
+  south 51211 0.50 0.56; Saipan west 52211, half exposed, 0.85 0.76.
+Predicting each island from the others, 63 to 96% of heights were within 1 ft, by buoy. The textbook values used before ran too low.
+Never checked at the Cape itself, where there is no buoy."""
 import json, pathlib, re, urllib.request
 import numpy as np
 
@@ -16,7 +22,9 @@ ROOT = pathlib.Path(__file__).resolve().parent
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_land.geojson"   # public domain
 S, N, W, E, STEP = 23.42, 23.84, -75.56, -75.31, 0.01
 FROM = np.arange(0, 180.1, 22.5)                      # wave directions in the table
-BEND = 0.15
+BEND = 0.35
+CHOP = 0.0019
+SPREAD_SWELL, SPREAD_SEA = 24, 2.2
 FAR = 100.0                                          # nm, the most fetch the table holds
 JOIN = 23.5049                                        # the page's own shoreline covers Long Island north of this
 OWNER_CALM = [(23.662, -75.5175), (23.6622, -75.462), (23.6654, -75.366), (23.6624, -75.348), (23.6155, -75.346), (23.5587, -75.343),
@@ -98,10 +106,10 @@ free = np.where(np.isinf(sea), 1.0, 0.0)
 miles = np.where(np.isinf(sea), 0.0, np.minimum(sea, FAR))
 tables = {"swell": [], "sea": [], "fetch": []}
 for d in FROM:
-    e = (free * weights(d, 24)).sum(-1)
+    e = (free * weights(d, SPREAD_SWELL)).sum(-1)
     tables["swell"].append(np.sqrt(e + (1 - e) * BEND**2))
-    tables["sea"].append(np.sqrt((free * weights(d, 10)).sum(-1)))
-    tables["fetch"].append(np.sqrt((miles * weights(d, 10)).sum(-1) / FAR))
+    tables["sea"].append(np.sqrt((free * weights(d, SPREAD_SEA)).sum(-1)))
+    tables["fetch"].append(np.sqrt((miles * weights(d, SPREAD_SEA)).sum(-1) / FAR))
 
 
 def code(v):
@@ -130,7 +138,7 @@ for kt, ft in ((10, 4), (15, 5.5), (15, 7), (20, 7), (25, 9)):
         u, h = kt * .5144, ft / 3.281
         ws = min(h, .0214 * u * u)
         sw, se, fe = tables["swell"][v], tables["sea"][k], tables["fetch"][k]
-        chop = np.minimum(.0016**2 * u * u * fe**2 * FAR * 1852 / 9.81, ws**2 * (1 - se**2))
+        chop = np.minimum(CHOP**2 * u * u * fe**2 * FAR * 1852 / 9.81, ws**2 * (1 - se**2))
         t = np.sqrt((h * h - ws * ws) * sw**2 + ws**2 * se**2 + chop) / h
         p = np.percentile(t[mine], [10, 90])
         print(f"{kt} kt from {wind}, {ft} ft from {wave}: calm water {t[mine].mean():.0%} ({p[0]:.0%} to {p[1]:.0%}), near shore {t[near].mean():.0%}, north {t[north].mean():.0%}; chop {np.sqrt(chop[mine].mean()) * 3.281:.1f} ft")
