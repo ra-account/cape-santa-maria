@@ -1,5 +1,5 @@
 // Newest forecast when there is signal; the last one loaded when there is not.
-const C = "csm-v16";
+const C = "csm-v17";
 const FILES = ["./", "index.html", "live.js", "sst.js", "zones.js", "install.js", "visits.js", "sat_near.jpg", "sat_wide.jpg", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", e =>
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
