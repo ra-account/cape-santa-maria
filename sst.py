@@ -3,19 +3,19 @@ Run:  python3 sst.py [output file]        (standard library only)
 .github/workflows/sst.yml runs this every 3 hours and publishes the file on the sst-data branch,
 because NOAA's servers do not let a web page read them directly.
 
-First choice: GOES-19 satellite, hourly at 2 km, last 72 hours combined (newest 24 hours first; clouded water stays blank).
-If clouds hide most of the water: JPL MUR, a daily 1 km analysis that fills the gaps but smooths breaks.
+GOES-19 satellite, hourly at 2 km, last 72 hours combined (newest 24 hours first; clouded water stays blank).
+Land comes from sst_land.txt, north at the top, taken once from the JPL MUR land mask.
 
-sst.json: t = time of the newest data, oldest = time of the oldest, src = "goes" or "mur", lat0/lon0 = southwest cell center,
+sst.json: t = time of the newest data, oldest = time of the oldest, cover = share of the water with a reading,
+lat0/lon0 = southwest cell center,
 d = grid step in degrees, rows x cols from south to north and west to east,
 v = temperature in hundredths of a degree F, 0 = no reading, -1 = land."""
-import csv, io, json, statistics, sys, time, urllib.request
+import csv, io, json, pathlib, statistics, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BOX = "%5B(23.2):(24.8)%5D%5B(-76.6):(-74.7)%5D"
 GOES = "https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.csv0?sst"
-MUR = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.csv0?"
-ENOUGH = .4                                              # share of the water GOES must cover
+LAND = pathlib.Path(__file__).with_name("sst_land.txt")
 
 
 def read(url):
@@ -45,11 +45,7 @@ def quiet(url):
         return {}
 
 
-def near(mask, lat, lon):
-    return mask.get((round(lat, 2), round(lon, 2)))
-
-
-def goes(parts, mask):
+def combine(parts, land):
     cells = {}
     for (t, lat, lon), v in ((k, v) for p in parts for k, v in p.items()):
         if -2 < v < 40:
@@ -71,39 +67,23 @@ def goes(parts, mask):
     v, water, got = [], 0, 0
     for r in range(rows):
         for k in range(cols):
-            land = near(mask, lat0 + r * d, lon0 + k * d) == 2
-            water += not land
+            dry = land[r][k] == "#"
+            water += not dry
             if grid[r][k] is None:
-                v.append(-1 if land else 0)
+                v.append(-1 if dry else 0)
                 continue
-            got += 1
+            got += not dry
             box = [grid[a][b] for a in range(max(0, r - 1), min(rows, r + 2)) for b in range(max(0, k - 1), min(cols, k + 2)) if grid[a][b] is not None]
             v.append(round((statistics.median(box) * 1.8 + 32) * 100))
     print(f"GOES-19 covers {got / water:.0%} of the water, {oldest} to {newest}")
-    if got / water < ENOUGH:
-        return None
-    return dict(src="goes", t=newest, oldest=oldest, lat0=lat0, lon0=lon0, d=d, rows=rows, cols=cols, v=v)
-
-
-def mur(data, mask):
-    if not data:
-        return None
-    t = max(k[0] for k in data)
-    lats, lons = sorted({k[1] for k in data}), sorted({k[2] for k in data})
-    v = [-1 if near(mask, a, o) == 2 else round((data[t, a, o] * 1.8 + 32) * 100) if (t, a, o) in data else 0 for a in lats for o in lons]
-    print("using MUR for", t)
-    return dict(src="mur", t=t, oldest=t, lat0=lats[0], lon0=lons[0], d=.01, rows=len(lats), cols=len(lons), v=v)
+    return dict(t=newest, oldest=oldest, cover=round(got / water, 2), lat0=lat0, lon0=lon0, d=d, rows=rows, cols=cols, v=v)
 
 
 def main():
+    land = LAND.read_text().split()[::-1]                # south first, like the grid
     urls = [f"{GOES}%5Blast-{a}:last-{b}%5D{BOX}" for a, b in ((71, 48), (47, 24), (23, 0))]
-    urls += [f"{MUR}{name}%5B(last)%5D{BOX}" for name in ("analysed_sst", "mask")]
-    with ThreadPoolExecutor(5) as pool:
-        *parts, sst, mask = pool.map(quiet, urls)
-    mask = {k[1:]: v for k, v in mask.items()}
-    if not mask:
-        sys.exit("no land mask, so nothing written")
-    out = goes(parts, mask) or mur(sst, mask)
+    with ThreadPoolExecutor(3) as pool:
+        out = combine(list(pool.map(quiet, urls)), land)
     if not out:
         sys.exit("no temperature data, so nothing written")
     with open(sys.argv[1] if len(sys.argv) > 1 else "sst.json", "w") as f:
