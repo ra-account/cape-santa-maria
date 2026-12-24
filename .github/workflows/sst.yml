@@ -1,0 +1,28 @@
+name: Water temperature map
+# Refreshes sst.json on the sst-data branch, which sst.js reads. main is never changed.
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [sst.py, .github/workflows/sst.yml]
+permissions:
+  contents: write
+concurrency: sst
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir "$RUNNER_TEMP/out"
+          python3 sst.py "$RUNNER_TEMP/out/sst.json"
+      - name: Publish as a single commit
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b sst-data
+          git add sst.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Water temperature data"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sst-data

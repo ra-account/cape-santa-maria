@@ -112,6 +112,7 @@ ul{padding-left:18px;margin:6px 0}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .seg{margin-bottom:6px}.zoom{display:inline-flex;gap:6px}.zoom .btn{min-width:38px}
 #map{touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sst p{margin:8px 0 6px}.ramp{height:12px;border-radius:4px}.ends{display:flex;justify-content:space-between}
 #routemap{border:1px solid var(--line);border-radius:8px;overflow:hidden}
 #cutbar{--go:#2a9d63;--rough:#eaa51c;--stop:#cf4436}
 .win{border-top:3px solid var(--mag)}
@@ -149,10 +150,11 @@ h2[id]{scroll-margin-top:56px}
 <div class="two">
  <section class="panel" id="day" aria-live="polite"></section>
  <section class="panel">
-  <h3>Wind over the Cape</h3>
-  <div class="btns seg"><button type="button" class="btn" data-base="sat">Satellite</button><button type="button" class="btn" data-base="chart">Chart</button></div>
-  <p class="btns"><button class="btn" data-view="cut">The cut</button><button class="btn" data-view="north">North end</button><button class="btn" data-view="wide">Wider area</button><button class="btn" data-view="off">Offshore</button><span class="zoom"><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zout" aria-label="Zoom out">−</button></span></p>
+  <h3 id="maphead">Wind over the Cape</h3>
+  <div class="btns seg"><button type="button" class="btn" data-base="sat">Satellite</button><button type="button" class="btn" data-base="chart">Chart</button><button type="button" class="btn" data-base="temp" hidden>Water temp</button></div>
+  <p class="btns"><button class="btn" data-view="cut">The cut</button><button class="btn" data-view="north">North end</button><button class="btn" data-view="wide">Wider area</button><button class="btn" data-view="off">Offshore</button><button class="btn" data-view="temp" hidden>North and west</button><span class="zoom"><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zout" aria-label="Zoom out">−</button></span></p>
   <svg id="map" role="img" aria-label="Map of north Long Island around Cape Santa Maria with wind arrows"></svg>
+  <div id="sst" class="sst" hidden><p class="status"></p><div class="key"><div class="ramp"></div><div class="ends sm"><span></span><span></span><span></span></div><p class="spot" aria-live="polite"></p></div></div>
   <p class="sm" id="mapnote"></p>
  </section>
 </div>
@@ -403,7 +405,7 @@ function satLayer(id){let defs="",img="";["wide","near"].forEach(k=>{const b=box
 function chartLayer(u){return `<path d="${P.land}" fill="var(--ml)" stroke="var(--mc)" stroke-width="${u}"/><path d="${P.wet}" fill="var(--mc)" opacity=".28"/><path d="${P.beach}" fill="var(--my)" opacity=".75"/><path d="${P.water}" fill="var(--mw)" stroke="var(--mc)" stroke-width="${.6*u}"/><path d="${P.chan}" fill="none" stroke="var(--mw)" stroke-width="${3*u}"/><path d="${P.pier}${P.run}" fill="none" stroke="var(--mr)" stroke-width="${3*u}"/><path d="${P.street}" fill="none" stroke="var(--mr)" stroke-width="${1.3*u}" stroke-linecap="round"/><path d="${P.road}" fill="none" stroke="var(--my2)" stroke-width="${4*u}" stroke-linecap="round"/><path d="${P.road}" fill="none" stroke="var(--my)" stroke-width="${2.2*u}" stroke-linecap="round"/>`}
 const coastLine=u=>`<path d="${P.land}${P.water}" fill="none" stroke="#eaffff" stroke-width="${.7*u}" opacity=".32"/>`;
 let base="sat";try{base=localStorage.getItem("cs-base")||"sat"}catch(e){}
-const VIEWS={cut:[720,2095,230],north:[640,2150,720],wide:[720,2010,1500],off:[320,2540,3700]};
+const VIEWS={cut:[720,2095,230],north:[640,2150,720],wide:[720,2010,1500],off:[320,2540,3700],temp:[-1900,4700,12500]};
 let view={X:640,Y:2150,W:720},viewName="north";
 /* [X, Y, label, kind, widest view that shows it, side]. The cut, launch and resort were placed by the page owner; the other names are from OpenStreetMap. */
 const PINS=[[663.6,2103.7,"The cut","cut",9e9,-1],[785.3,2076.6,"Boat launch","launch",800,1],[688.3,2049.2,"Cape Santa Maria Beach Resort","pin",800,1],
@@ -426,19 +428,19 @@ function routeMap(){const W=180,H=126,x0=sx(720)-W/2,y0=sy(2102)-H/2,u=W/400,hal
  o+=`<text x="${x0+W-5*u}" y="${y0+H-5*u}" text-anchor="end" style="${halo};font-size:${8.5*u}px">${sat?"Sentinel-2 cloudless by EOX":"© OpenStreetMap"}</text>`;
  const svg=$("routemap");svg.classList.toggle("sat",sat);svg.setAttribute("viewBox",`${x0} ${y0} ${W} ${H}`);svg.innerHTML=o;
  $("waypoints").innerHTML="<tr><th>Point</th><th>Decimal degrees</th><th>Chartplotter format</th></tr>"+GPS.map((p,n)=>`<tr><th scope="row">${n===0?"1, launch":n===GPS.length-1?n+1+", end":n+1}</th><td>${p[0].toFixed(5)}, ${p[1].toFixed(5)}</td><td>${ddm(p[0],"N","S")}<br>${ddm(p[1],"E","W")}</td></tr>`).join("")}
-function initMap(){$("map").innerHTML=`<rect id="mbg"/><g id="msat">${satLayer("m")}</g><g id="mover"></g>`}
-function map(){const d=D[i],W=view.W,H=W*.95,x0=sx(view.X)-W/2,y0=sy(view.Y)-H/2,u=W/400,sat=base==="sat";
- const svg=$("map");svg.classList.toggle("sat",sat);svg.setAttribute("viewBox",`${x0} ${y0} ${W} ${H}`);
- const bg=$("mbg");bg.setAttribute("x",x0-50);bg.setAttribute("y",y0-50);bg.setAttribute("width",W+100);bg.setAttribute("height",H+100);bg.setAttribute("fill",sat?"#0a3850":"var(--mw)");
+function initMap(){$("map").innerHTML=`<rect id="mbg"/><g id="msat">${satLayer("m")}</g><g id="msst"></g><g id="mover"></g>`}
+function map(){const d=D[i],W=view.W,H=W*.95,x0=sx(view.X)-W/2,y0=sy(view.Y)-H/2,u=W/400,sat=base==="sat",temp=base==="temp"&&!!window.SST;
+ const svg=$("map");svg.classList.toggle("sat",sat||temp);svg.setAttribute("viewBox",`${x0} ${y0} ${W} ${H}`);
+ const bg=$("mbg");bg.setAttribute("x",x0-50);bg.setAttribute("y",y0-50);bg.setAttribute("width",W+100);bg.setAttribute("height",H+100);bg.setAttribute("fill",sat?"#0a3850":temp?"var(--panel)":"var(--mw)");
  $("msat").style.display=sat?"":"none";
  const halo=`paint-order:stroke;stroke:var(--mh);stroke-width:${3.5*u}px;stroke-linejoin:round`,seen=(px,py)=>px>=x0&&px<=x0+W&&py>=y0&&py<=y0+H;
  let o=sat?coastLine(u):chartLayer(u);
- if(W>500)[["1","var(--d1)","100 m",.24,.36],["5","var(--d5)","500 m",.62,.1],["K","var(--dk)","1,000 m",.14,.7]].forEach(([k,col,t,fx,fy])=>{
+ if(W>500&&!temp)[["1","var(--d1)","100 m",.24,.36],["5","var(--d5)","500 m",.62,.1],["K","var(--dk)","1,000 m",.14,.7]].forEach(([k,col,t,fx,fy])=>{
   o+=`<path d="${depthPath[k]}" fill="none" stroke="${col}" stroke-width="${1.6*u}" stroke-linejoin="round" opacity=".85"/>`;
   let best=null,bd=Infinity;depths[k].forEach(l=>l.forEach(([X,Y])=>{const px=sx(X),py=sy(Y);if(px<x0+W*.09||px>x0+W*.88||py<y0+H*.06||py>y0+H*.9)return;const q=(px-x0-W*fx)**2+(py-y0-H*fy)**2;if(q<bd){bd=q;best=[px,py]}}));
   if(best)o+=`<text x="${best[0]}" y="${best[1]+4*u}" text-anchor="middle" style="${halo};font-size:${11*u}px;font-weight:700;fill:${col}">${t}</text>`});
  const len=(14+w*.7)*u,step=W/6;
- for(let n=0;n<6;n++)for(let m=0;m<6;m++){const px=x0+step*(n+.5),py=y0+H/6*(m+.5);if(onLand(px/KX,TOP-py))continue;
+ if(!temp)for(let n=0;n<6;n++)for(let m=0;m<6;m++){const px=x0+step*(n+.5),py=y0+H/6*(m+.5);if(onLand(px/KX,TOP-py))continue;
   const shaft=`M0 ${len/2}V${-len/2}M${-3.5*u} ${-len/2+5*u}L0 ${-len/2}L${3.5*u} ${-len/2+5*u}`;
   o+=`<g transform="translate(${px},${py}) rotate(${+d.deg+180})" fill="none" stroke-linecap="round" opacity=".72"><path d="${shaft}" stroke="var(--mh)" stroke-width="${3.6*u}"/><path d="${shaft}" stroke="var(--mag)" stroke-width="${1.6*u}"/></g>`}
  o+=routeSvg(u);
@@ -449,15 +451,17 @@ function map(){const d=D[i],W=view.W,H=W*.95,x0=sx(view.X)-W/2,y0=sy(view.Y)-H/2
   let sd=px<x0+W*.28?1:px>x0+W*.72?-1:side;if(sd>0&&px+wide>x0+W)sd=-1;else if(sd<0&&px-wide<x0)sd=1;
   o+=`<text x="${px+sd*(k==="cut"?11:8)*u}" y="${py+(k==="cut"?-12:4)*u}" text-anchor="${sd<0?"end":"start"}" style="${halo};font-size:${11.5*u}px;font-weight:${k==="cut"?800:600}">${t}</text>`});
  const sea=(X,Y,t)=>{o+=`<text class="wn" x="${sx(X)}" y="${sy(Y)}" text-anchor="middle" style="${halo};font-size:${15*u}px">${t}</text>`};
- if(W>2200){sea(-850,3300,"Exuma Sound");sea(1350,3300,"Atlantic Ocean")}else if(W>800){sea(200,2250,"Exuma Sound");sea(1200,2180,"Atlantic")}else if(W>400){sea(440,2330,"Exuma Sound");sea(900,2300,"Atlantic")}
- const nm=W/166.8,bar=[.1,.25,.5,1,2,5].filter(v=>v<nm/3.2).pop()||.1,bw=bar*166.8;
+ if(W>5000){sea(-3000,5600,"Exuma Sound");sea(2800,6300,"Atlantic")}else if(W>2200){sea(-850,3300,"Exuma Sound");sea(1350,3300,"Atlantic Ocean")}else if(W>800){sea(200,2250,"Exuma Sound");sea(1200,2180,"Atlantic")}else if(W>400){sea(440,2330,"Exuma Sound");sea(900,2300,"Atlantic")}
+ const nm=W/166.8,bar=[.1,.25,.5,1,2,5,10,20].filter(v=>v<nm/3.2).pop()||.1,bw=bar*166.8;
  o+=`<path d="M${x0+10*u} ${y0+H-14*u}v${5*u}h${bw}v${-5*u}" fill="none" stroke="var(--ink)" stroke-width="${1.5*u}"/><text x="${x0+14*u}" y="${y0+H-14*u}" style="${halo};font-size:${11*u}px">${bar} nm</text>`;
- o+=`<text x="${x0+W-6*u}" y="${y0+H-6*u}" text-anchor="end" style="${halo};font-size:${9*u}px">© OpenStreetMap · ${sat?"Sentinel-2 cloudless by EOX · ":""}GEBCO</text>`;
+ o+=`<text x="${x0+W-6*u}" y="${y0+H-6*u}" text-anchor="end" style="${halo};font-size:${9*u}px">© OpenStreetMap · ${sat?"Sentinel-2 cloudless by EOX · GEBCO":temp?SST.credit:"GEBCO"}</text>`;
  o+=`<g transform="translate(${x0+W-20*u},${y0+24*u})"><circle r="${13*u}" fill="var(--panel)" stroke="var(--edge)" stroke-width="${u}"/><path d="M0 ${-9*u}L${4*u} ${3*u}H${-4*u}Z" fill="var(--stop)"/><text y="${11*u}" text-anchor="middle" style="font-size:${8.5*u}px;font-weight:800">N</text></g>`;
  $("mover").innerHTML=o;
  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===viewName));
  document.querySelectorAll("[data-base]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.base===base));
- $("mapnote").textContent=`Arrows point the way the wind blows: from ${d.dir}, about ${w} knots. Drag to move the map. Dashed gold line: the route from the boat launch. ${W>500?"Colored lines mark 100, 500 and 1,000 meters of water from the GEBCO grid (points about 450 m apart, so approximate). ":""}${sat?"Satellite picture from 2016, so sandbars may have moved. ":""}The launch, cut, resort and route were placed by hand by the page owner. Other names come from OpenStreetMap and have not been checked. Not for navigation.`}
+ $("maphead").textContent=temp?"Water temperature near the Cape":"Wind over the Cape";document.querySelector('[data-view="temp"]').hidden=!temp;
+ if(window.SST)SST.draw(view,temp,u);
+ $("mapnote").textContent=temp?SST.note:`Arrows point the way the wind blows: from ${d.dir}, about ${w} knots. Drag to move the map. Dashed gold line: the route from the boat launch. ${W>500?"Colored lines mark 100, 500 and 1,000 meters of water from the GEBCO grid (points about 450 m apart, so approximate). ":""}${sat?"Satellite picture from 2016, so sandbars may have moved. ":""}The launch, cut, resort and route were placed by hand by the page owner. Other names come from OpenStreetMap and have not been checked. Not for navigation.`}
 function tiles(){const d=D[i],[lit,ph]=moonInfo(d.date),ev=events(d.date),water=DATA.water||{};
  const T=[["Wind",w+" kt","from "+esc(d.dir)],["Seas",s+" ft",d.per?"period about "+esc(d.per):"offshore"],["Model gusts",d.gust==null?"–":esc(d.gust)+" kt",d.gust==null?"no figure":d.gust<=d.kt?"below the official wind":"daytime peak"],["Rain",esc(d.rain)||"–",esc(d.sky)],["Air",d.hi==null?"–":esc(d.hi)+"° / "+esc(d.lo)+"°F","high and low"],["Water",esc(water.now)||"–",esc(water.note)],["Moon",lit+"% lit",ph],["Sun",fmt(ev.sr),"sets "+fmt(ev.ss)]];
  $("tiles").innerHTML=T.map(t=>`<div><span class="sm">${t[0]}</span><strong>${t[1]}</strong><span class="sm">${t[2]}</span></div>`).join("")}
@@ -581,6 +585,7 @@ $("sources").innerHTML=[
  "Shoreline, beaches, roads and place names from "+link("https://www.openstreetmap.org/#map=15/23.6650/-75.3330","OpenStreetMap")+", © OpenStreetMap contributors.",
  "Satellite pictures: "+link("https://cloudless.eox.at","EOxCloudless")+" by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), "+link("https://creativecommons.org/licenses/by/4.0/","CC BY 4.0")+". Cropped and recolored for this page. About 10 m per pixel, so small rocks and channels do not show.",
  "Depth lines drawn from the "+link("https://coastwatch.pfeg.noaa.gov/erddap/griddap/GEBCO_2020.html","GEBCO_2020 Grid")+" (GEBCO Compilation Group, 2020), read through NOAA CoastWatch. Its points are about 450 m apart and it is unreliable in the shallows.",
+ "Water temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". When clouds hide most of the water, the daily "+link("https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.html","JPL MUR analysis")+" is shown instead.",
  "Sun and moon times are calculated for the Cape.",
  "For your own live check: "+link("https://www.windy.com/23.680/-75.340?waves,23.680,-75.340,8","Windy map at the Cape")+". Its numbers are not in this page."
 ].filter(Boolean).map(x=>`<li>${x}</li>`).join("");
@@ -639,17 +644,18 @@ initMap();fish();pick(start);planner();helm();setInterval(helm,60000);
 /* map controls */
 routeMap();
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{viewName=b.dataset.view;const v=VIEWS[viewName];view={X:v[0],Y:v[1],W:v[2]};map()}));
-document.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",()=>{base=b.dataset.base;try{localStorage.setItem("cs-base",base)}catch(e){}map();routeMap()}));
+document.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",()=>{const was=base;base=b.dataset.base;const go=base==="temp"&&was!=="temp"?"temp":was==="temp"&&base!=="temp"&&(viewName==="temp"||view.W>4000)?"north":"";if(go){viewName=go;view={X:VIEWS[go][0],Y:VIEWS[go][1],W:VIEWS[go][2]}}try{localStorage.setItem("cs-base",base)}catch(e){}map();routeMap()}));
 $("zin").addEventListener("click",()=>{view.W=Math.max(180,view.W/1.5);viewName="";map()});
-$("zout").addEventListener("click",()=>{view.W=Math.min(4000,view.W*1.5);viewName="";map()});
+$("zout").addEventListener("click",()=>{view.W=Math.min(base==="temp"?14000:4000,view.W*1.5);viewName="";map()});
 let drag=null;const m=$("map");
 m.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,X:view.X,Y:view.Y};m.setPointerCapture(e.pointerId)});
 m.addEventListener("pointermove",e=>{if(!drag)return;const k=view.W/m.getBoundingClientRect().width;view.X=drag.X-(e.clientX-drag.x)*k/KX;view.Y=drag.Y+(e.clientY-drag.y)*k;map()});
-["pointerup","pointercancel"].forEach(t=>m.addEventListener(t,()=>drag=null));
+["pointerup","pointercancel"].forEach(t=>m.addEventListener(t,e=>{const g=drag;drag=null;if(t==="pointerup"&&g&&base==="temp"&&window.SST&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6){const q=m.getBoundingClientRect(),k=view.W/q.width;SST.tap(view.X+(e.clientX-q.left-q.width/2)*k/KX,view.Y-(e.clientY-q.top-q.height/2)*k)}}));
 
 </script>
 
 <script src="live.js"></script>
+<script src="sst.js"></script>
 <script src="install.js"></script>
 <script>
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
