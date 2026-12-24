@@ -62,7 +62,7 @@
       reasons(z).map(r => `<div class="meter"><span>${r[0]}</span><i><b style="width:${(r[1] || 0) * 100}%"></b></i><strong>${r[1] === null || r[1] === undefined ? "–" : Math.round(r[1] * 10)}</strong></div><p class="sm">${r[2]}</p>`).join("") +
       `<p>${pos(z.lat, "N", "S")}<br>${pos(z.lon, "E", "W")}</p><button type="button" class="btn" data-zone="${n}">Show on map</button></div>`).join("");
     $("zonefoot").textContent = `Weights: structure ${doc.weights.structure}%, current ${doc.weights.current}%, water temperature ${doc.weights.temperature}%, chlorophyll ${doc.weights.chlorophyll}%. The full mark for each is fixed, so quiet water scores low instead of being stretched to look good. ` +
-      "Covers deep water within 16 nm of the cut, from southwest through north to northeast. The area around Conception Island National Park is left out. Distances are straight lines, not routes. " +
+      "Covers deep water within 16 nm of the cut, from southwest through north to northeast. The area around Conception Island National Park is left out. Distances are straight lines from an approximate position for the cut, not routes. " +
       "Depths come from points about 450 m apart and the current is a computer model with points about 5 nm apart, so use the sounder and look for rips, birds and weed. These are not catch reports. Not for navigation.";
   }
 
