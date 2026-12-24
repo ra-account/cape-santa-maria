@@ -1,0 +1,30 @@
+name: Fishing zones
+# Refreshes zones.json on the zones-data branch, which zones.js reads. main is never changed.
+on:
+  schedule:
+    - cron: "41 3,9,15,21 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [zones.py, depth.npz, .github/workflows/zones.yml]
+permissions:
+  contents: write
+concurrency: zones
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir "$RUNNER_TEMP/out"
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q numpy h5py pillow
+          "$RUNNER_TEMP/py/bin/python" zones.py "$RUNNER_TEMP/out/zones.json"
+      - name: Publish as a single commit
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b zones-data
+          git add zones.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Fishing zones data"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" zones-data
