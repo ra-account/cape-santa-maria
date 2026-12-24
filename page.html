@@ -95,7 +95,10 @@ input[type=range]{width:100%;accent-color:var(--mag)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
 ul{padding-left:18px;margin:6px 0}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
-.seg{margin-bottom:6px}.zoom{display:inline-flex;gap:6px}.zoom .btn{min-width:38px}
+.seg{margin-bottom:6px}.maplab{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 4px}
+.mapmove{display:flex;flex-wrap:wrap;gap:8px 18px;padding:9px 0 10px;border-bottom:1px solid var(--line)}.mapmove>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mapmove .maplab{margin:0 2px 0 0}
+.mapmove button{font:600 14px/1.2 var(--ui);color:var(--ink);background:none;border:1px dashed var(--edge);border-radius:99px;min-height:36px;padding:5px 12px;cursor:pointer}.mapmove button:hover{border-color:var(--mag)}.mapmove button[aria-pressed=true]{border-style:solid;border-color:var(--mag);color:var(--mag)}
+#zin,#zout{min-width:44px;font-size:20px;line-height:1;border-style:solid;background:var(--shoal)}
 #map{touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .sst p{margin:8px 0 6px}.ramp{height:12px;border-radius:4px}.ends{display:flex;justify-content:space-between}
 #routemap{border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -136,12 +139,14 @@ h2[id]{scroll-margin-top:56px}
  <section class="panel" id="day" aria-live="polite"></section>
  <section class="panel">
   <h3 id="maphead">Wind over the Cape</h3>
+  <p class="maplab">Show on the map</p>
   <div class="btns seg"><button type="button" class="btn" data-base="sat">Satellite</button><button type="button" class="btn" data-base="chart">Chart</button><button type="button" class="btn" data-base="temp" hidden>Water temp</button><button type="button" class="btn" id="zonebtn" hidden>Fishing zones</button><button type="button" class="btn" id="leebtn">Fishable water</button></div>
-  <p class="btns"><button class="btn" data-view="north">North end</button><button class="btn" data-view="wide">Wider area</button><button class="btn" data-view="off">Offshore</button><button class="btn" data-view="temp" hidden>North and west</button><span class="zoom"><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zout" aria-label="Zoom out">−</button></span></p>
   <div id="fishbar" hidden><p class="btns"><label>Wind <select id="trydeg"><option value="">Day's forecast</option></select></label><label id="trykt" hidden>at <select id="tryspeed"></select></label></p>
   <p class="fishkey"><i style="--k:#2ecc7a"></i>Likely fishable <i style="--k:#ffaa28"></i>Rough, maybe <i style="--k:#ff3e32"></i>Probably not</p><p class="sm" id="fishkey"></p>
   <p class="adv" id="fishrisk">Estimates only. Use at your own risk. The decision to go or stay in is always the captain's.</p></div>
   <svg id="map" role="img" aria-label="Map of north Long Island around Cape Santa Maria with wind arrows"></svg>
+  <div class="mapmove"><div role="group" aria-label="Zoom"><span class="maplab">Zoom</span><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button></div>
+   <div role="group" aria-label="Move the map to"><span class="maplab">Move to</span><button type="button" data-view="north">North end</button><button type="button" data-view="wide">Wider area</button><button type="button" data-view="off">Offshore</button><button type="button" data-view="temp" hidden>North and west</button></div></div>
   <div id="sst" class="sst" hidden><p class="status"></p><div class="key"><div class="ramp"></div><div class="ends sm"><span></span><span></span><span></span></div><p class="spot" aria-live="polite"></p></div></div>
   <p class="sm" id="mapnote"></p>
  </section>
