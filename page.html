@@ -435,7 +435,7 @@ function map(){const d=D[i],W=view.W,H=W*.95,x0=sx(view.X)-W/2,y0=sy(view.Y)-H/2
  if(W>5000){sea(-3000,5600,"Exuma Sound");sea(2800,6300,"Atlantic")}else if(W>2200){sea(-850,3300,"Exuma Sound");sea(1350,3300,"Atlantic Ocean")}else if(W>800){sea(200,2250,"Exuma Sound");sea(1200,2180,"Atlantic")}else if(W>400){sea(440,2330,"Exuma Sound");sea(900,2300,"Atlantic")}
  const nm=W/166.8,bar=[.1,.25,.5,1,2,5,10,20].filter(v=>v<nm/3.2).pop()||.1,bw=bar*166.8;
  o+=`<path d="M${x0+10*u} ${y0+H-14*u}v${5*u}h${bw}v${-5*u}" fill="none" stroke="var(--ink)" stroke-width="${1.5*u}"/><text x="${x0+14*u}" y="${y0+H-14*u}" style="${halo};font-size:${11*u}px">${bar} nm</text>`;
- o+=`<text x="${x0+W-6*u}" y="${y0+H-6*u}" text-anchor="end" style="${halo};font-size:${9*u}px">© OpenStreetMap · ${sat?"Sentinel-2 cloudless by EOX · GEBCO":temp?SST.credit:"GEBCO"}</text>`;
+ o+=`<text x="${x0+W-6*u}" y="${y0+H-6*u}" text-anchor="end" style="${halo};font-size:${9*u}px">© OpenStreetMap · ${sat?"Sentinel-2 cloudless by EOX · GEBCO":temp?"GOES-19, NOAA CoastWatch":"GEBCO"}</text>`;
  o+=`<g transform="translate(${x0+W-20*u},${y0+24*u})"><circle r="${13*u}" fill="var(--panel)" stroke="var(--edge)" stroke-width="${u}"/><path d="M0 ${-9*u}L${4*u} ${3*u}H${-4*u}Z" fill="var(--stop)"/><text y="${11*u}" text-anchor="middle" style="font-size:${8.5*u}px;font-weight:800">N</text></g>`;
  $("mover").innerHTML=o;
  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===viewName));
@@ -566,7 +566,7 @@ $("sources").innerHTML=[
  "Shoreline, beaches, roads and place names from "+link("https://www.openstreetmap.org/#map=15/23.6650/-75.3330","OpenStreetMap")+", © OpenStreetMap contributors.",
  "Satellite pictures: "+link("https://cloudless.eox.at","EOxCloudless")+" by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), "+link("https://creativecommons.org/licenses/by/4.0/","CC BY 4.0")+". Cropped and recolored for this page. About 10 m per pixel, so small rocks and channels do not show.",
  "Depth lines drawn from the "+link("https://coastwatch.pfeg.noaa.gov/erddap/griddap/GEBCO_2020.html","GEBCO_2020 Grid")+" (GEBCO Compilation Group, 2020), read through NOAA CoastWatch. Its points are about 450 m apart and it is unreliable in the shallows.",
- "Water temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". When clouds hide most of the water, the daily "+link("https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.html","JPL MUR analysis")+" is shown instead.",
+ "Water temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". Water under cloud is left blank.",
  "Sun and moon times are calculated for the Cape.",
  "For your own live check: "+link("https://www.windy.com/23.680/-75.340?waves,23.680,-75.340,8","Windy map at the Cape")+". Its numbers are not in this page."
 ].filter(Boolean).map(x=>`<li>${x}</li>`).join("");

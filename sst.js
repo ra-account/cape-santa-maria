@@ -103,11 +103,11 @@
   const at = t => new Date(t).toLocaleString("en-US", { timeZone: "America/Nassau", weekday: "short", month: "short", day: "numeric", hour: "numeric" });
   function status() {
     if (!grid) return state === "failed" ? "The temperature map could not be loaded. Tap Water temp to try again." : "Loading the temperature map…";
-    const age = (Date.now() - Date.parse(grid.t)) / 36e5, mur = grid.src === "mur";
-    let s = mur ? `<b>Water temperature for ${new Date(grid.t).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" })}.</b> Clouds hid most of the water, so this is a smoothed daily map. Small breaks will not show.`
-      : `<b>Water temperature up to ${at(grid.t)}, Nassau time.</b> Satellite readings since ${at(grid.oldest)}, newest used first. Grey water has no reading, from cloud or shallows.`;
+    const age = (Date.now() - Date.parse(grid.t)) / 36e5;
+    let s = `<b>Water temperature up to ${at(grid.t)}, Nassau time.</b> Satellite readings since ${at(grid.oldest)}, newest used first. Grey water has no reading, from cloud or shallows.`;
+    if (grid.cover < .5) s += ` <b>Clouds hid much of the water: only ${Math.round(grid.cover * 100)}% has a reading.</b>`;
     if (state === "failed") s += " Could not check for a newer map, so this is the last one loaded.";
-    if (age > (mur ? 96 : 36)) s += ` <b>This map is ${Math.round(age / 24)} days old, so breaks have probably moved.</b>`;
+    if (age > 36) s += ` <b>This map is ${Math.round(age / 24)} days old, so breaks have probably moved.</b>`;
     return s;
   }
   function readout() {
@@ -132,7 +132,6 @@
         `<circle cx="${sx((spot[1] + 75.4) * 1e4)}" cy="${sy((spot[0] - 23.45) * 1e4)}" r="${6 * u}" fill="none" stroke="#000" stroke-width="${4 * u}"/><circle cx="${sx((spot[1] + 75.4) * 1e4)}" cy="${sy((spot[0] - 23.45) * 1e4)}" r="${6 * u}" fill="none" stroke="#fff" stroke-width="${2 * u}"/>`);
     },
     tap(X, Y) { spot = [Y / 1e4 + 23.45, X / 1e4 - 75.4]; redraw(); },
-    get credit() { return grid?.src === "mur" ? "JPL MUR SST" : "GOES-19, NOAA CoastWatch"; },
     note: "White lines are half a degree apart, thicker on whole degrees. Where they bunch together the temperature changes fast: that is a break. Points are about 1 nm apart, so check the gauge on the boat. Drag to move the map. Not for navigation."
   };
   restore();

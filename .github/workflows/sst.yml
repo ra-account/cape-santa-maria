@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [sst.py, .github/workflows/sst.yml]
+    paths: [sst.py, sst_land.txt, .github/workflows/sst.yml]
 permissions:
   contents: write
 concurrency: sst
