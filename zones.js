@@ -98,7 +98,8 @@
     clearTimeout(t); button(); map();
   }
 
-  window.ZONES = { draw(v0, u) { list(); layer(v0, u); } };
+  const mid = z => [z.shape.reduce((t, q) => t + px(q[0]), 0) / z.shape.length, z.shape.reduce((t, q) => t + py(q[1]), 0) / z.shape.length];
+  window.ZONES = { draw(v0, u) { list(); layer(v0, u); }, spots: () => on && usable() ? doc.zones.map(mid) : [] };
   btn.addEventListener("click", () => { set(!on); if (on) fit(); map(); });
   $("zonelist").addEventListener("click", e => {
     const b = e.target.closest("[data-zone]"); if (!b) return;
