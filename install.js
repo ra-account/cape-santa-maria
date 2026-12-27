@@ -1,4 +1,4 @@
-/* "Add to phone" button. Website only. It sits beside the Light mode button and takes no other room.
+/* "Add to phone" button. Website only. It sits beside the Light mode button on the More screen.
    Android Chrome installs in one tap when the browser offers it; otherwise a short how-to opens.
    Hidden on computers and when the page is already running from the home screen. */
 (() => {
@@ -13,7 +13,7 @@
   row.style.cssText = "display:flex;gap:8px";
   mode.replaceWith(row);
   const button = Object.assign(document.createElement("button"),
-    { type: "button", id: "addphone", className: "mode", textContent: "Add to phone" });
+    { type: "button", id: "addphone", className: "btn", textContent: "Add to phone" });
   row.append(button, mode);
 
   const style = document.createElement("style");

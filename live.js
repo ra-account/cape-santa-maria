@@ -10,7 +10,8 @@
     "&current=wave_height,wave_period,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit";
   const box = document.getElementById("helm");
   if (!box) return;
-  let air = null, sea = null, lastTry = 0;
+  const SKY = "https://api.open-meteo.com/v1/forecast?" + AT + "&hourly=pressure_msl,weather_code,visibility&past_days=1&forecast_days=2";
+  let air = null, sea = null, sky = null, lastTry = 0;
 
   const num = v => typeof v === "number" && isFinite(v);
   // when the figures are for, as a true instant; null if the reply is unusable
@@ -52,6 +53,30 @@
       `<a href="https://open-meteo.com/">Open-Meteo</a>, not a measurement.` + official;
   }
 
+  /* two more tiles: the barometer with its 3-hour trend, and storms or poor visibility in the next 12 hours */
+  function outlook() {
+    if (!box.children.length || !sky || !sky.hourly || !Array.isArray(sky.hourly.time)) return;
+    const h = sky.hourly, t = h.time.map(x => Date.parse(x + ":00Z") - (sky.utc_offset_seconds || 0) * 1000), n = t.findIndex(x => Math.abs(x - Date.now()) <= 18e5), out = [];
+    if (n < 0) return;
+    const p = h.pressure_msl || [], hour = k => clock(h.time[k]).replace(":00", "");
+    if (num(p[n]) && num(p[n - 3])) {
+      const ch = p[n] - p[n - 3], day = num(p[n - 24]) ? p[n] - p[n - 24] : null;                        // tides in the air move it about 1 mb, so small changes are "steady"
+      out.push(["Barometer", `${(p[n] * .02953).toFixed(2)} in`, `${Math.round(p[n])} mb, ${ch <= -1.5 ? "falling" : ch >= 1.5 ? "rising" : "steady"} over 3 hours` + (day === null ? "" : `, ${day < 0 ? "down" : "up"} ${Math.abs(day).toFixed(1)} mb since yesterday`) + ". Open-Meteo model."]);
+    }
+    const c = (h.weather_code || []).slice(n, n + 13), v = (h.visibility || []).slice(n, n + 13).filter(num);
+    if (c.some(num)) {
+      const storm = c.findIndex(x => x >= 95), rain = c.findIndex(x => x >= 51 && x < 95);
+      out.push(["Next 12 hours", storm >= 0 ? "Thunderstorms" : rain >= 0 ? "Showers" : "No rain", (storm >= 0 ? `Possible from about ${hour(n + storm)}. Watch the sky.` : rain >= 0 ? `Possible from about ${hour(n + rain)}.` : "None in the model.") +
+        (v.length ? ` Lowest visibility ${Math.min(...v) >= 18520 ? "over 10" : (Math.min(...v) / 1852).toFixed(1)} nm.` : "") + " Storms can still form.", storm >= 0]);
+    }
+    for (const [name, big, small, bad] of out) {
+      let el = [...box.children].find(x => x.dataset.live === name);
+      if (!el) { el = document.createElement("div"); el.dataset.live = name; el.innerHTML = "<span></span><strong></strong><small></small>"; box.append(el); }
+      [name, big, small].forEach((s, k) => { if (el.children[k].textContent !== s) el.children[k].textContent = s; });
+      el.style.setProperty("--c", bad ? "var(--stop)" : "var(--ink)");
+    }
+  }
+
   async function get(url) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
     try { const r = await fetch(url, { signal: stop.signal, cache: "no-store" });
@@ -62,13 +87,14 @@
 
   async function refresh() {
     lastTry = Date.now();
-    const [a, s] = await Promise.all([get(AIR), get(SEA)]);
+    const [a, s, k] = await Promise.all([get(AIR), get(SEA), get(SKY)]);
+    if (k) sky = k;
     if (a) air = a;
     if (s) sea = s;
-    paint();
+    paint(); outlook();
   }
 
-  new MutationObserver(paint).observe(box, { childList: true });   // the page redraws the panels every minute
+  new MutationObserver(() => { if (![...box.children].some(x => x.dataset.live)) outlook(); paint(); }).observe(box, { childList: true });   // the page redraws the panels every minute
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 9e5);
   document.addEventListener("visibilitychange", () => {

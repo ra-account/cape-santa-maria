@@ -205,13 +205,33 @@ def hull(p):
     return half(p) + half(p[::-1])
 
 
+def everywhere(g):
+    """The score and the readings behind it for every cell, so the page can rate any spot. Rows run south to north.
+    Whole numbers to keep the file small, null where there is no reading. Water under 40 m deep and the park are left out of the score."""
+    scored = np.where(g["depth"] >= 40, g["score"], np.nan)
+    for s_, n_, w_, e_ in CLOSED:
+        scored[np.ix_((LAT >= s_) & (LAT <= n_), (LON >= w_) & (LON <= e_))] = np.nan
+    one = lambda a, k: [None if x != x else int(round(x * k)) for x in np.asarray(a, float).ravel().tolist()]
+    out = {"lat0": S, "lon0": W, "d": STEP, "rows": len(LAT), "cols": len(LON), "score": one(blur(scored, 1.2), 10),   # tenths
+           "depth": one(np.maximum(g["depth"], 0), 1), "slope": one(g["slope"], 1), "rise": one(g["rise"], 1)}
+    for k, v in g["part"].items():
+        out[k] = one(v, 100)
+    if "temp" in g:
+        out.update(f=one(g["temp"], 10), brk=one(g["tgrad"], 100))                                                     # deg F tenths, deg F per nm hundredths
+    if "U" in g:
+        out.update(kt=one(np.hypot(g["U"], g["V"]), 10), deg=one(np.degrees(np.arctan2(g["U"], g["V"])) % 360, 1), push=one(g["push"], 100))
+    if "cval" in g:
+        out.update(mg=one(g["cval"], 100), edge=one(g["cgrad"], 100), age=one(g["cage"], 1))                           # mg per cubic metre hundredths, % per nm, days
+    return out
+
+
 COMPASS = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split()
 compass = lambda d: COMPASS[round(d / 22.5) % 16]
 word = lambda v: "strong" if v >= .66 else "fair" if v >= .33 else "weak"
 
 
 def main():
-    missing, used = [], {}
+    missing, used, got = [], {}, {}                                # got: the readings behind the scores, for the whole map
     depth, steep, st, slope, rise = structure()
     part = {"structure": st}
     try:
@@ -219,6 +239,7 @@ def main():
         if (now.date() - dt.date.fromisoformat(tday)).days > MAX_AGE["temperature"]:
             raise RuntimeError("newest map is " + tday)
         part["temperature"], used["temperature"] = clip(tgrad / FULL["temp"]), tday
+        got.update(temp=temp, tgrad=tgrad)
     except Exception as e:
         missing.append("temperature"); print("temperature:", e, file=sys.stderr)
     try:
@@ -230,12 +251,14 @@ def main():
         shear = np.hypot(ux - vy, vx + uy) * NM
         part["current"] = .3 * clip(speed / FULL["speed"]) + .45 * clip(np.where(push > 0, push, -push / 2) / FULL["push"]) + .25 * clip(shear / FULL["shear"])
         used["current"] = run
+        got.update(U=U, V=V, push=push)
     except Exception as e:
         missing.append("current"); print("current:", e, file=sys.stderr)
     try:
         cgrad, cval, cage = chlorophyll(depth)
         part["chlorophyll"] = clip(cgrad / FULL["chl"])
         used["chlorophyll"] = None
+        got.update(cgrad=cgrad, cval=cval, cage=cage)
     except Exception as e:
         missing.append("chlorophyll"); print("chlorophyll:", e, file=sys.stderr)
     if "temperature" in missing and "current" in missing:
@@ -294,6 +317,7 @@ def main():
     if "temperature" in part:
         near = (dist <= RANGE_NM) & side & (depth > 60)
         doc["water"] = {"low": round(float(np.nanmin(temp[near])), 1), "high": round(float(np.nanmax(temp[near])), 1), "sharpest": round(float(np.nanmax(tgrad[near])), 2)}
+    doc["grid"] = everywhere(dict(depth=depth, slope=slope, rise=rise, score=score, part=part, **got))
     pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "zones.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
     print(json.dumps(doc, indent=1))
     return score, part, depth, zones
