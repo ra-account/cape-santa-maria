@@ -21,7 +21,7 @@
 <style>
 /* Bahamian flag palette (aquamarine #00778b, gold #ffc72c, black). Dark is the standard look; the Light mode button switches and is remembered.
    Layout: an app. Slim header, day picker, one screen at a time, five tabs (bottom on a phone, left side on a computer).
-   Screens are <section class="view" data-view-of="...">; go() and the address (#ocean, #fishing/when ...) choose which one shows. */
+   Screens are <section class="view" data-view-of="...">; go() and the address (#ocean, #fishing-when ...) choose which one shows. */
 :root{--paper:#0a1214;--panel:#121e21;--line:#24393e;--edge:#3a585f;--ink:#e9f3f4;--mute:#96adb2;--shoal:#173339;
 --mag:#3fc1d5;--gold:#ffc72c;--tag:#ffc72c;--go:#52d18c;--rough:#f0ae3e;--stop:#ff7d72;--sun:#ffc72c;--head:#005766;--glass:rgba(12,24,28,.9);
 --mw:#0c2b37;--ml:#24372f;--mc:#56796a;--mr:#8a9ea6;--my:#a9904a;--my2:#60522a;--mh:#081012;--route:#ffc72c;--d1:#5fd0e3;--d5:#86b4ea;--dk:#b6a9ee;color-scheme:dark;
@@ -199,8 +199,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 8px}
 <nav class="tabs" aria-label="Screens">
  <a href="#now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>Today</a>
  <a href="#ocean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/></svg>Map</a>
- <a href="#fishing/where"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c4-6 10-6 14-1l4-3v8l-4-3c-4 5-10 5-14-1z"/><path d="M7.5 11.5v.01"/></svg>Fish</a>
- <a href="#tides/cut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6-3 9 0s6 3 9 0M3 13c3-3 6-3 9 0s6 3 9 0M3 18c3-3 6-3 9 0s6 3 9 0"/></svg>Tides</a>
+ <a href="#fishing-where"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c4-6 10-6 14-1l4-3v8l-4-3c-4 5-10 5-14-1z"/><path d="M7.5 11.5v.01"/></svg>Fish</a>
+ <a href="#tides-cut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6-3 9 0s6 3 9 0M3 13c3-3 6-3 9 0s6 3 9 0M3 18c3-3 6-3 9 0s6 3 9 0"/></svg>Tides</a>
  <a href="#more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a>
 </nav>
 <main>
@@ -263,7 +263,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 8px}
 </section>
 
 <section class="view" data-view-of="fishing" aria-label="Fish"><div class="in">
- <nav class="pick" aria-label="Fishing"><a href="#fishing/where">Where</a><a href="#fishing/when">When</a><a href="#fishing/season">In season</a></nav>
+ <nav class="pick" aria-label="Fishing"><a href="#fishing-where">Where</a><a href="#fishing-when">When</a><a href="#fishing-season">In season</a></nav>
  <div class="sub" data-sub="where">
   <div id="zonebox" hidden><h2>Where to fish</h2><div id="zonehead"></div><div class="cols" id="zonelist"></div><p class="sm" id="zonefoot"></p></div>
   <h2>Good to know off the Cape</h2>
@@ -293,7 +293,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 8px}
 </div></section>
 
 <section class="view" data-view-of="tides" aria-label="Tides"><div class="in">
- <nav class="pick" aria-label="Tides"><a href="#tides/cut">The cut</a><a href="#tides/clock">Tide clock</a><a href="#tides/hours">Hour by hour</a></nav>
+ <nav class="pick" aria-label="Tides"><a href="#tides-cut">The cut</a><a href="#tides-clock">Tide clock</a><a href="#tides-hours">Hour by hour</a></nav>
  <div class="sub" data-sub="cut">
   <h2>The cut behind the resort</h2>
   <div class="panel">
@@ -328,15 +328,15 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 8px}
 <section class="view" data-view-of="more" aria-label="More"><div class="in">
  <div class="sub" data-sub="menu">
   <div class="menu">
-   <a href="#more/report"><span><b>Full report</b><small>Everything for the chosen day</small></span></a>
-   <a href="#more/ahead"><span><b>Fronts and weather ahead</b><small>What is coming this week</small></span></a>
-   <a href="#more/month"><span><b>Next 30 days</b><small>Tide, moon and cut times</small></span></a>
-   <a href="#more/compare"><span><b>Compare the forecasts</b><small>What each source says, and how sure to be</small></span></a>
+   <a href="#more-report"><span><b>Full report</b><small>Everything for the chosen day</small></span></a>
+   <a href="#more-ahead"><span><b>Fronts and weather ahead</b><small>What is coming this week</small></span></a>
+   <a href="#more-month"><span><b>Next 30 days</b><small>Tide, moon and cut times</small></span></a>
+   <a href="#more-compare"><span><b>Compare the forecasts</b><small>What each source says, and how sure to be</small></span></a>
   </div>
   <div class="menu">
-   <a href="#more/rules"><span><b>Rules and safety</b></span></a>
-   <a href="#more/scores"><span><b>How the scores work</b></span></a>
-   <a href="#more/sources"><span><b>Sources</b></span></a>
+   <a href="#more-rules"><span><b>Rules and safety</b></span></a>
+   <a href="#more-scores"><span><b>How the scores work</b></span></a>
+   <a href="#more-sources"><span><b>Sources</b></span></a>
   </div>
   <div class="panel set"><b>Display</b><button type="button" class="btn" id="mode">Light mode</button></div>
  </div>
@@ -543,7 +543,7 @@ function dayPanel(){const d=D[i],r=scores(i),l=lee(i);
  $("day").innerHTML=`<div><div class="top">${gauge(r.fish,r.g[1])}<div><h3>${say(d.date,{weekday:"long",month:"long",day:"numeric"})}</h3><div class="verdict">${r.g[0]}</div><span class="sm">${CONF[d.conf-1]} confidence</span></div></div>${d.adv?`<p class="adv">${esc(d.adv)}</p>`:""}<p>${line}</p></div>
 <div><div class="trio"><div><span>Open water</span><strong>${esc(s)} ft</strong><small>${d.per?"every "+esc(d.per):"waves"}</small></div><div><span>Wind</span><strong>${esc(w)} kt</strong><small>${esc(d.dir)}</small></div><div><span>Protected side</span><strong${l?` style="color:${l.col}"`:""}>${l?l.ft.toFixed(1)+" ft":"None"}</strong><small>${l?l.word+", an estimate":"wind not easterly all day"}</small></div></div>
 ${meter("Boating",r.boat)}${meter("Bite",r.bite)}<p><b>Best window:</b> ${r.boat<4.5?"none offshore, too rough":win}</p>
-<div class="acts"><a class="btn main" href="#ocean">See it on the map</a><a class="btn" href="#fishing/when">Bite times</a></div></div>`}
+<div class="acts"><a class="btn main" href="#ocean">See it on the map</a><a class="btn" href="#fishing-when">Bite times</a></div></div>`}
 
 const rings={land:[],water:[],road:[],street:[],wet:[],beach:[],chan:[],pier:[],run:[]};
 const unpack=(seg,f)=>{let x=0,y=0;return seg.slice(1).split(";").map(q=>{const [dx,dy]=q.split(" ").map(Number);x+=dx;y+=dy;return [x/f,y/f]})};
@@ -834,15 +834,15 @@ function helm(){const el=$("helm"),ms=local(Date.now()),tdy=new Date(ms).toISOSt
  const line=[];for(let n=0;n<=48;n++){const q=tideInfo(pts,n/2);if(q)line.push([n/2,q.v])}
  let curve="";if(line.length&&t){const lo=Math.min(...line.map(q=>q[1])),hi=Math.max(...line.map(q=>q[1])),x=v=>6+v/24*308,y=v=>40-(v-lo)/((hi-lo)||1)*32;
   curve=`<svg class="spark" viewBox="0 0 320 46" aria-hidden="true"><path d="${line.map((q,n)=>(n?"L":"M")+x(q[0]).toFixed(1)+" "+y(q[1]).toFixed(1)).join("")}" fill="none" stroke="var(--mag)" stroke-width="2.5"/><line x1="${x(h)}" x2="${x(h)}" y1="2" y2="45" stroke="var(--edge)" stroke-width="1.5"/><circle cx="${x(h)}" cy="${y(t.v)}" r="5.5" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.5"/></svg>`}
- out.push(tile("Tide now",t?`${t.v.toFixed(1)} ft ${t.rising?"rising":"falling"}`:"–",(turns?turns+".":"")+curve,"#tides/clock"));
+ out.push(tile("Tide now",t?`${t.v.toFixed(1)} ft ${t.rising?"rising":"falling"}`:"–",(turns?turns+".":"")+curve,"#tides-clock"));
  const sheltered=lee(D.indexOf(d));
  out.push(tile(late?"Tomorrow's call":"Today's call",g[0],`Seas ${esc(d.ft)} ft, wind ${esc(d.kt)} kt. ${CONF[d.conf-1]} confidence.${sheltered?` Protected side: about ${sheltered.ft.toFixed(1)} ft, ${sheltered.word.toLowerCase()}.`:""}`,"#ocean","call",g[1]));
  const st=cutAt(t);let until=null,then=null;
  if(st)for(let n=1;n<=288;n++){const x=h+n/12,s2=cutAt(x<24?tideInfo(pts,x):tideInfo(tidePts(next),x-24));if(s2!==st){until=x;then=s2;break}}
- out.push(tile("The cut now",st?CUT[st][0]:"–",st&&until?`Until about ${at(round5(until))}${then?", then "+CUT[then][0].toLowerCase():""}.${h<ev.sr||h>ev.ss?" It is dark.":""}`:"No tide figure","#tides/cut","call",st?CUT[st][1]:""));
+ out.push(tile("The cut now",st?CUT[st][0]:"–",st&&until?`Until about ${at(round5(until))}${then?", then "+CUT[then][0].toLowerCase():""}.${h<ev.sr||h>ev.ss?" It is dark.":""}`:"No tide figure","#tides-cut","call",st?CUT[st][1]:""));
  let win=bestWindows(tdy).filter(x=>x.e>h).sort((a,b)=>a.s-b.s)[0],tom=false;
  if(!win){win=bestWindows(next).sort((a,b)=>a.s-b.s)[0];tom=true}
- out.push(tile("Next bite window",win?(!tom&&win.s<=h?"On now":fmt(win.s)):"–",win?`${tom?"Tomorrow, ":""}${!tom&&win.s<=h?"until ":"to "}${fmt(win.e)}, ${grade(win.v).toLowerCase()}`:"No strong window","#fishing/when"));
+ out.push(tile("Next bite window",win?(!tom&&win.s<=h?"On now":fmt(win.s)):"–",win?`${tom?"Tomorrow, ":""}${!tom&&win.s<=h?"until ":"to "}${fmt(win.e)}, ${grade(win.v).toLowerCase()}`:"No strong window","#fishing-when"));
  const [lit,ph]=moonInfo(tdy);
  out.push(tile(h<ev.sr?"Sunrise":"Sunset",fmt(h<ev.sr?ev.sr:ev.ss),`Moon ${lit}% lit, ${ph.toLowerCase()}`));
  el.hidden=false;el.innerHTML=out.join("")}
@@ -888,17 +888,17 @@ m.addEventListener("wheel",e=>{e.preventDefault();const q=$("mapbox").getBoundin
 m.addEventListener("keydown",e=>{m.style.outline="";const k=view.W/8,q=$("mapbox").getBoundingClientRect(),c=clear(),act={ArrowLeft:()=>view.X-=k,ArrowRight:()=>view.X+=k,ArrowUp:()=>view.Y+=k,ArrowDown:()=>view.Y-=k,"+":()=>zoom(1/1.5),"=":()=>zoom(1/1.5),"-":()=>zoom(1.5),Enter:()=>readAt(q.left+q.width/2,q.top+(q.height+c.top-c.foot)/2),Escape:()=>probe=null}[e.key];if(act){e.preventDefault();act();soon()}});
 
 /* screens. The address keeps the place, so Back works and a screen can be shared or bookmarked. Old section links still open the right screen */
-const FIRST={fishing:"where",tides:"cut",more:"menu"},OLD={"where-to-fish":"fishing/where","best-times":"fishing/when","the-cut":"tides/cut",hours:"tides/hours","full-report":"more/report","month-ahead":"more/month"};
+const FIRST={fishing:"where",tides:"cut",more:"menu"},OLD={"where-to-fish":"fishing-where","best-times":"fishing-when","the-cut":"tides-cut",hours:"tides-hours","full-report":"more-report","month-ahead":"more-month"};
 let started=false;const scrolled={};
-function go(){const h=location.hash.slice(1),[a,b]=(OLD[h]||h).split("/"),name=document.querySelector(`[data-view-of="${CSS.escape(a)}"]`)?a:"now",box=document.querySelector(`[data-view-of="${name}"]`);
+function go(){const h=location.hash.slice(1),[a,b]=(OLD[h]||h).split("-"),name=document.querySelector(`[data-view-of="${CSS.escape(a)}"]`)?a:"now",box=document.querySelector(`[data-view-of="${name}"]`);
  const old=document.querySelector(".view.on");if(old)scrolled[old.dataset.at]=old.scrollTop;
  let sub=FIRST[name]||"";if(sub&&b&&box.querySelector(`[data-sub="${CSS.escape(b)}"]`))sub=b;
  tab=name;$("app").dataset.tab=name;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v===box));
  box.querySelectorAll(".sub").forEach(v=>v.classList.toggle("on",v.dataset.sub===sub));
  box.dataset.at=name+"/"+sub;box.scrollTop=scrolled[box.dataset.at]||0;
- document.querySelectorAll(".tabs a").forEach(l=>l.toggleAttribute("aria-current",l.hash.slice(1).split("/")[0]===name));
+ document.querySelectorAll(".tabs a").forEach(l=>l.toggleAttribute("aria-current",l.hash.slice(1).split("-")[0]===name));
  document.querySelectorAll(".tabs a[aria-current]").forEach(l=>l.setAttribute("aria-current","page"));
- box.querySelectorAll(".pick a").forEach(l=>{if(l.hash===`#${name}/${sub}`)l.setAttribute("aria-current","page");else l.removeAttribute("aria-current")});
+ box.querySelectorAll(".pick a").forEach(l=>{if(l.hash===`#${name}-${sub}`)l.setAttribute("aria-current","page");else l.removeAttribute("aria-current")});
  $("days").hidden=name==="more"&&!["report","compare"].includes(sub);
  $("warnpill").hidden=name==="now"||!alerts;
  if(name==="ocean"){if(!started){started=true;$("probe").hidden=true;map();show(layer==="fish"||!window.OCEAN?"fish":"water")}map()}else if(window.OCEAN)OCEAN.rest();

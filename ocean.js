@@ -171,7 +171,8 @@
     return once("struct", () => {
       const g = SRC.depth.data, C = g.lon.length, R = g.lat.length, cell = 463, marks = {};
       let svg = picture(g, (m, r, c) => {
-        const f = m * FT;                                                      // the grid calls some shallow flats land; the real shoreline is drawn on top let n = DROP.findIndex(q => q >= f); if (n < 1) n = n < 0 ? DROP.length - 1 : 1;
+        const f = m * FT;                                        // the grid calls some shallow flats land; the real shoreline is drawn on top
+        let n = DROP.findIndex(q => q >= f); if (n < 1) n = n < 0 ? DROP.length - 1 : 1;
         const col = color("depth", (n - 1 + Math.min(1, (f - DROP[n - 1]) / (DROP[n] - DROP[n - 1]))) / (DROP.length - 1));
         const p = (a, b) => g.v[Math.max(0, Math.min(R - 1, a)) * C + Math.max(0, Math.min(C - 1, b))];
         const gx = (p(r, c + 1) - p(r, c - 1)) / (2 * cell) * 3, gy = (p(r + 1, c) - p(r - 1, c)) / (2 * cell) * 3;       // light from the northwest, slopes drawn three times as steep
