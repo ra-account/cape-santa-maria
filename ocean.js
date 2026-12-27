@@ -10,6 +10,8 @@
     heat: HEAT,
     speed: "#0b2430 #0c3a48 #0c5262 #0d6c7b #178794 #37a3a9 #67bdba #9fd6cb #d9efe2",       // one hue, darker is slower
     height: "#2a6fc9 #4f86c6 #7a9fc2 #a3b4bf #bfc1c0 #c9b1a4 #cf957d #cf7657 #c9532f",       // blue low, grey average, red high
+    score: "#17242b #2b3832 #514c2b #80661f #b58617 #eab11f #ffe38a",                       // one hue, brighter scores higher
+    chl: "#10305a #14557f #1c7b92 #3a9e92 #6dbd84 #aed97c #edf49b",                         // clear blue water to green water
     depth: "#cdeff0 #9ad9e2 #66bdd4 #3f9cc4 #2f7bb0 #275d98 #20447c #182f5c #101d3c"         // one hue, darker is deeper
   }).map(([k, v]) => [k, v.split(" ").map(h => [1, 3, 5].map(n => parseInt(h.slice(n, n + 2), 16)))]));
   const color = (ramp, p) => { const r = RAMPS[ramp], q = Math.max(0, Math.min(1, p)) * (r.length - 1), n = Math.min(r.length - 2, Math.floor(q)); return r[n].map((c, m) => c + (r[n + 1][m] - c) * (q - n)); };
@@ -24,6 +26,10 @@
       note: "Red water stands higher and blue lower than the average of this map. Lines are half an inch apart, and the thick one is the average. Currents tend to run along the lines, and are stronger where they bunch together. The edges between high and low water are worth checking." },
     deep: { title: "Temperature below the surface", from: "ocean", ramp: "heat", credit: "NOAA RTOFS",
       note: "Water temperature at the depth you pick. Lines are half a degree apart. Grey means the bottom is shallower than that depth." },
+    score: { title: "Fishing score", from: "zones", ramp: "score", credit: "GEBCO, NOAA, NASA GIBS",
+      note: "How promising the water looks out of 10, from bottom structure (40%), current (25%), temperature breaks (20%) and chlorophyll edges (15%). It says nothing about whether it is safe to go: use Fishable water for that. The formula has not been tested against catches. Water under 130 ft deep and the area around Conception Island National Park are not scored." },
+    chl: { title: "Chlorophyll (water color)", from: "zones", ramp: "chl", credit: "NASA GIBS",
+      note: "Green water holds more plankton and bait, and blue water is clearer. Fish often hold along the edge between them. This is the middle value of the clear satellite pictures from the last 8 days, so an edge may have moved. Grey means cloud, or water too shallow to read." },
     struct: { title: "Bottom structure", from: "depth", ramp: "depth", credit: "GEBCO 2020",
       note: "Shaded seafloor with depth lines in feet. Lines that bunch together are a drop. Points that stick out into deep water are worth a pass. Not reliable in the shallows." }
   };
@@ -33,6 +39,8 @@
     depth: { url: "depth.json", keep: "", every: Infinity, open: openDepth }
   };
   for (const s of Object.values(SRC)) Object.assign(s, { data: null, state: "idle", last: 0 });
+  /* the scored map comes with the fishing zones, which zones.js loads */
+  SRC.zones = { get data() { return window.ZONES ? ZONES.grid() : null; }, get state() { return !window.ZONES || ZONES.failed() || ZONES.made() ? "failed" : "loading"; } };
   let frame = -1, level = 1, playing = 0, painted = "", timer = 0, land = null;
 
   /* ---------- data ---------- */
@@ -52,7 +60,7 @@
     return { lat: line(j.lat0, j.d, j.rows), lon: line(j.lon0, j.d, j.cols), v: Float32Array.from(j.v, x => s += x) };
   }
   async function load(key) {
-    const s = SRC[key];
+    const s = SRC[key]; if (key === "zones") return;
     if (s.state === "loading" || s.data && s.every === Infinity || Date.now() - s.last < (s.state === "failed" ? 3e4 : s.data ? s.every : 0)) return;
     s.state = "loading"; s.last = Date.now();
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45000);
@@ -183,7 +191,13 @@
       return { svg, marks, lo: "Shallow", mid: `${(1200).toLocaleString("en-US")} ft`, hi: "9,000 ft or deeper" };
     });
   }
-  const DRAW = { sst: drawSst, cur: drawCur, ssh: drawSsh, deep: drawDeep, struct: drawStruct };
+  const cells = (k, q) => { const g = SRC.zones.data; return { lat: line(g.lat0, g.d, g.rows), lon: line(g.lon0, g.d, g.cols), v: Float32Array.from(g[k] || [], x => x === null ? NaN : x / q) }; };
+  const drawScore = () => once("score" + ZONES.made(), () => ({ svg: picture(fine(cells("score", 10), 3), v => isNaN(v) ? null : color("score", v / 6)), lo: "0", mid: "3", hi: "6 or more of 10" }));
+  const drawChl = () => !SRC.zones.data.mg ? null : once("chl" + ZONES.made(), () => {
+    const a = Math.log(.05), b = Math.log(.8), g = fine(cells("mg", 100), 3);
+    return { svg: picture(g, v => isNaN(v) ? null : color("chl", (Math.log(Math.max(.01, v)) - a) / (b - a))), lo: "0.05 clear", mid: "0.2", hi: "0.8 mg/m³ green" };
+  });
+  const DRAW = { score: drawScore, chl: drawChl, sst: drawSst, cur: drawCur, ssh: drawSsh, deep: drawDeep, struct: drawStruct };
 
   /* ---------- moving streaks for the current ---------- */
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), flow = $("flow"); let run = 0, sees = null, bits = [], before = 0;
@@ -246,6 +260,8 @@
   function status(name) {
     const key = LAYERS[name].from, s = SRC[key], g = s.data;
     if (!g) return s.state === "failed" ? "This layer could not be loaded. It needs a signal the first time. Turn it off and on to try again." : "Loading…";
+    if (name === "score") return `Bottom, current, temperature and chlorophyll together, worked out ${day(Date.parse(ZONES.made()))}. Not a safety rating.`;
+    if (name === "chl") return g.mg ? `Satellite, clear views from the last 8 days${ZONES.dates().chlorophyll ? `, newest ${ZONES.day(ZONES.dates().chlorophyll)}` : ""}. Grey is cloud or shallow.` : "No clear satellite view in the last 8 days.";
     const old = s.state === "failed" ? " <b>Could not check for newer data, so this is the last copy loaded.</b>" : "";
     if (name === "sst") {
       const age = (Date.now() - Date.parse(g.t)) / 36e5;
@@ -268,7 +284,7 @@
       const from = LAYERS[name].from; load(from); if (name === "deep") load("depth");
       const bar = $("oceanbar"), timed = from === "ocean" && !!SRC.ocean.data && ended() <= 48; setFrame();
       const ready = SRC[from].data && (from !== "ocean" || timed), pic = ready ? DRAW[name](b) : null, box = $("mocean");
-      const id = pic ? name + frame + level + pic.lo + pic.hi + !!SRC.depth.data : "";
+      const id = pic ? name + (from === "zones" ? ZONES.made() : "") + frame + level + pic.lo + pic.hi + !!SRC.depth.data : "";
       if (id !== painted || !box.firstChild) { painted = id; box.innerHTML = pic ? pic.svg : ""; }
       $("oceanstatus").innerHTML = status(name);
       bar.querySelector(".ramp").hidden = bar.querySelector(".ends").hidden = !pic;
@@ -290,6 +306,13 @@
       });
       return over;
     },
+    /* temperature at the surface and each depth, for the spot check: [feet, deg F or null] */
+    profile(lat, lon) {
+      const o = ended() <= 48 ? SRC.ocean.data : null, m = SRC.depth.data ? sample(SRC.depth.data, lat, lon) : NaN, t = SRC.sst.data ? sample(SRC.sst.data, lat, lon) : NaN; setFrame();
+      const out = [[0, isNaN(t) ? null : t]]; if (o) o.depths.forEach((d, n) => { const v = m < d ? NaN : sample(o.deep[frame][n], lat, lon); out.push([feet(d), isNaN(v) ? null : v]); });
+      return out;
+    },
+    depth(lat, lon) { const m = SRC.depth.data ? sample(SRC.depth.data, lat, lon) : NaN; return isNaN(m) ? null : m * FT; },
     /* readings for a tapped point */
     read(lat, lon) {
       const out = [], wait = k => SRC[k].data ? "–" : SRC[k].state === "failed" ? "no signal" : "…", d = SRC.depth.data, o = ended() <= 48 ? SRC.ocean.data : null; setFrame();

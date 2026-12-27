@@ -9,6 +9,8 @@ Surface temperature map: GOES-19 (NOAA CoastWatch). `sst.py` fetches it and a Gi
 Screens: `page.html` is one page with five tabs (Today, Map, Fish, Tides, More). The address after `#` picks the screen.
 Currents, sea height and deep temperature: NOAA RTOFS ocean model. `ocean.py` fetches it and a GitHub Action publishes it to the `ocean-data` branch every 6 hours.
 Bottom structure: `depth.json`, made once from GEBCO_2020 by `depth.py`. `ocean.js` draws all the water layers and the tap readings.
+
+Fishing score and chlorophyll layers, and the spot check: `zones.json` also holds a `grid` with the score and its parts for every cell, made by `zones.py`. Saved spots, boat length and speed stay in the visitor's own browser.
 Fishing zones: `zones.py` scores depth (GEBCO_2020, in `depth.npz`), water temperature, surface current (NOAA RTOFS) and chlorophyll (NASA GIBS). A GitHub Action publishes the result to the `zones-data` branch every 6 hours.
 Visits: `visits.js` adds to a total and a daily count on [Abacus](https://v2.jasoncameron.dev/abacus), with no account. The notes at the top of that file say how to read them.
 Fishable water: `page.html` estimates wave height across the map from the wind, swell and shape of the islands. `shelter.py` explains the method and the buoys it was fitted to, and writes the `COAST` shapes; run it by hand only if the shoreline changes. Coast away from the Cape: Natural Earth.
