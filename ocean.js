@@ -18,6 +18,8 @@
   const FT = 3.281, DROP = [0, 100, 300, 600, 1200, 3000, 6000, 9000, 15000];                 // feet, one per step of the depth ramp
   const feet = m => (m * FT < 1000 ? Math.round(m * FT / 10) * 10 : Math.round(m * FT / 100) * 100).toLocaleString("en-US");
   const LAYERS = {
+    radar: { title: "Rain radar", from: "radar", credit: "RainViewer",
+      note: "Rain seen by radar, from RainViewer, which includes the Bahamas Met radar at Stella Maris. Press play for the last 2 hours to see which way it is moving. Rings show the distance from the Cape. Dark areas are out of radar range. A radar can be down, and small or distant showers can be missed, so no color does not prove a clear sky. It does not show lightning." },
     sst: { title: "Sea surface temperature", from: "sst", ramp: "heat", credit: "GOES-19, NOAA CoastWatch",
       note: "White lines are half a degree apart, thicker on whole degrees. Where they bunch together the temperature changes fast: that is a break. Colors stretch to fit the water in view. Points are about 1 nm apart, so check the gauge on the boat." },
     cur: { title: "Surface currents", from: "ocean", ramp: "speed", credit: "NOAA RTOFS",
@@ -41,7 +43,8 @@
   for (const s of Object.values(SRC)) Object.assign(s, { data: null, state: "idle", last: 0 });
   /* the scored map comes with the fishing zones, which zones.js loads */
   SRC.zones = { get data() { return window.ZONES ? ZONES.grid() : null; }, get state() { return !window.ZONES || ZONES.failed() || ZONES.made() ? "failed" : "loading"; } };
-  let frame = -1, level = 1, playing = 0, painted = "", timer = 0, land = null;
+  const rainy = () => layer === "radar" && !!window.RADAR;
+  let was = "", frame = -1, level = 1, playing = 0, painted = "", timer = 0, land = null;
 
   /* ---------- data ---------- */
   const line = (a, d, n) => Array.from({ length: n }, (_, k) => a + k * d);
@@ -250,11 +253,12 @@
   function stopPlay() { clearInterval(playing); playing = 0; $("play").setAttribute("aria-label", "Play"); $("play").innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>'; }
   $("play").addEventListener("click", () => {
     if (playing) return stopPlay();
-    if (!SRC.ocean.data) return;
-    playing = setInterval(() => { frame = (frame + 1) % SRC.ocean.data.t.length; map(); }, 1100);
+    if (rainy()) playing = setInterval(() => { RADAR.step(); map(); }, 500);
+    else if (!SRC.ocean.data) return;
+    else playing = setInterval(() => { frame = (frame + 1) % SRC.ocean.data.t.length; map(); }, 1100);
     $("play").setAttribute("aria-label", "Pause"); $("play").innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   });
-  $("when").addEventListener("input", e => { stopPlay(); frame = +e.target.value; map(); });
+  $("when").addEventListener("input", e => { stopPlay(); if (rainy()) RADAR.go(+e.target.value); else frame = +e.target.value; map(); });
   $("deeppick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { level = +b.dataset.level; map(); } });
 
   function status(name) {
@@ -272,15 +276,29 @@
     return (ended() > 3 ? `<b>This forecast ended ${day(g.t[g.t.length - 1])}. The water has changed since.</b>` : { cur: "Forecast from NOAA's ocean model. Arrows point the way the water flows.", ssh: "Forecast from NOAA's ocean model, compared with this map's average.", deep: "Forecast from NOAA's ocean model. Grey is too shallow." }[name]) + old;
   }
 
+  /* the rain radar comes from radar.js and shares the color key, slider and play button */
+  function radar(b) {
+    const bar = $("oceanbar"), r = RADAR.draw(b), n = RADAR.count();
+    if (r.id !== painted) { painted = r.id; $("mocean").innerHTML = r.svg; }
+    flowing(null); $("oceanstatus").innerHTML = RADAR.status(); $("deeppick").hidden = true; $("times").hidden = !n;
+    bar.querySelector(".ramp").hidden = bar.querySelector(".ends").hidden = !r.ready;
+    bar.querySelector(".ramp").style.background = `linear-gradient(90deg,${RADAR.colors.map((c, k, a) => `${c} ${k / a.length * 100}% ${(k + 1) / a.length * 100}%`).join(",")})`;
+    bar.querySelectorAll(".ends span").forEach((e, k) => e.textContent = RADAR.ends[k]);
+    if (n) { $("when").max = n - 1; $("when").value = RADAR.now(); $("whenout").textContent = RADAR.label(); $("when").setAttribute("aria-valuetext", RADAR.label()); } else if (playing) stopPlay();
+    return r.over;
+  }
+
   window.OCEAN = {
-    has: name => name in LAYERS,
+    has: name => name in LAYERS && (name !== "radar" || !!window.RADAR),
     title: name => name === "deep" && SRC.ocean.data ? `Temperature at ${feet(SRC.ocean.data.depths[level])} ft` : LAYERS[name].title,
     credit: name => LAYERS[name].credit,
     note: name => LAYERS[name].note + (LAYERS[name].from === "ocean" ? " It is a computer forecast with points about 4.5 nautical miles apart, so small eddies and rips are missing." : ""),
     need() { load("sst"); load("ocean"); load("depth"); },
-    rest() { flowing(null); if (playing) stopPlay(); },
+    rest() { flowing(null); if (playing) stopPlay(); if (window.RADAR) RADAR.rest(); was = ""; },
     /* b is the box in view. Returns the marks that go on top; the picture goes under the land */
     draw(name, b) {
+      if (name !== was) { if (playing) stopPlay(); if (was === "radar") RADAR.rest(); was = name; }
+      if (name === "radar") return radar(b);
       const from = LAYERS[name].from; load(from); if (name === "deep") load("depth");
       const bar = $("oceanbar"), timed = from === "ocean" && !!SRC.ocean.data && ended() <= 48; setFrame();
       const ready = SRC[from].data && (from !== "ocean" || timed), pic = ready ? DRAW[name](b) : null, box = $("mocean");
@@ -315,7 +333,7 @@
     depth(lat, lon) { const m = SRC.depth.data ? sample(SRC.depth.data, lat, lon) : NaN; return isNaN(m) ? null : m * FT; },
     /* readings for a tapped point */
     read(lat, lon) {
-      const out = [], wait = k => SRC[k].data ? "–" : SRC[k].state === "failed" ? "no signal" : "…", d = SRC.depth.data, o = ended() <= 48 ? SRC.ocean.data : null; setFrame();
+      const out = [], wait = k => SRC[k].data ? "–" : SRC[k].state === "failed" ? "no signal" : "…", d = SRC.depth.data, o = ended() <= 48 ? SRC.ocean.data : null; setFrame(); if (rainy()) out.push(RADAR.read(lat, lon));
       const m = d ? sample(d, lat, lon) : NaN; out.push(["Depth", isNaN(m) ? wait("depth") : m < 30 ? "under 100 ft" : feet(m) + " ft"]);
       const t = SRC.sst.data ? sample(SRC.sst.data, lat, lon) : NaN; out.push(["Surface temp", isNaN(t) ? wait("sst") : t.toFixed(1) + "°F"]);
       const u = o ? sample(o.u[frame], lat, lon) : NaN, v = o ? sample(o.v[frame], lat, lon) : NaN, kt = Math.hypot(u, v);
@@ -326,7 +344,7 @@
     }
   };
   for (const k of ["sst", "ocean"]) try { SRC[k].data = SRC[k].open(JSON.parse(localStorage.getItem(SRC[k].keep))); } catch (e) {}
-  document.querySelectorAll("[data-layer][hidden]").forEach(b => b.hidden = false);
+  document.querySelectorAll("[data-layer][hidden]").forEach(b => b.hidden = !OCEAN.has(b.dataset.layer));
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopPlay(); });
   map();
 })();

@@ -40,6 +40,7 @@ html = f"""<!doctype html>
 <body>
 {body}
 <script src="live.js"></script>
+<script src="radar.js"></script>
 <script src="ocean.js"></script>
 <script src="zones.js"></script>
 <script src="install.js"></script>
