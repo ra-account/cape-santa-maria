@@ -1,5 +1,5 @@
 name: Water temperature map
-# Refreshes sst.json on the sst-data branch, which sst.js reads. main is never changed.
+# Refreshes sst.json on the sst-data branch, which ocean.js reads. main is never changed.
 on:
   schedule:
     - cron: "23 */3 * * *"

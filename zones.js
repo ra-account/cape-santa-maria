@@ -1,11 +1,11 @@
 /* "Where to fish": recommended zones on the wind map and in their own section.
    Website only. zones.py scores the water (its notes say how) and GitHub Actions refreshes the file every 6 hours.
-   page.html calls ZONES.draw() from map(); without this file the section and its button stay hidden.
+   page.html calls ZONES.draw() from map() and ZONES.at() for a tapped point; without this file the section and its button stay hidden.
    A zone is never a go-ahead: on a day the page rates "Stay in" the zones turn grey and the section says so first. */
 (() => {
   const URL_ = "https://raw.githubusercontent.com/ra-account/cape-santa-maria/zones-data/zones.json";
   const KEY = "cs-zones", SHOW = "cs-zones-on", OLD = 36, DEAD = 120;      // hours
-  const sec = $("zonebox"), btn = $("zonebtn"), nav = $("zonenav");
+  const sec = $("zonebox"), btn = $("zonebtn");
   if (!sec || !btn) return;
   let doc = null, on = true, failed = false, lastTry = 0, listed = "";
   try { on = localStorage.getItem(SHOW) !== "0"; } catch (e) {}
@@ -66,7 +66,7 @@
       "Depths come from points about 450 m apart and the current is a computer model with points about 5 nm apart, so use the sounder and look for rips, birds and weed. These are not catch reports. Not for navigation.";
   }
 
-  function layer(v0, u) {
+  function layer_(u) {
     if (!on || !usable()) return;
     const stop = stay(), col = stop ? "#c3ced1" : "#ffc72c";
     $("mover").insertAdjacentHTML("beforeend", doc.zones.map((z, n) => {
@@ -77,12 +77,6 @@
     $("mapnote").textContent = (stop ? "Grey outlines: fishing zones, on a day rated stay in. " : "Gold outlines: recommended fishing zones, best first. ") + $("mapnote").textContent;
   }
 
-  /* a view that holds every zone and the cut */
-  function fit() {
-    const q = doc.zones.flatMap(z => z.shape).concat([[-75.334, 23.659]]), X = q.map(p => (p[0] + 75.4) * 1e4), Y = q.map(p => (p[1] - 23.45) * 1e4);
-    const a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), e = Math.max(...Y);
-    view = { X: (a + b) / 2, Y: (c + e) / 2, W: Math.min(4000, Math.max((b - a) * KX, (e - c) / .95) * 1.2) }; viewName = "";
-  }
   function button() { btn.hidden = !usable(); btn.setAttribute("aria-pressed", on); }
   function set(v) { on = v; try { localStorage.setItem(SHOW, v ? "1" : "0"); } catch (e) {} button(); }
 
@@ -95,19 +89,22 @@
       doc = check(await r.json()); failed = false;
       try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) {}
     } catch (e) { failed = true; }
-    clearTimeout(t); button(); map();
+    clearTimeout(t); button(); list(); map();
   }
 
   const mid = z => [z.shape.reduce((t, q) => t + px(q[0]), 0) / z.shape.length, z.shape.reduce((t, q) => t + py(q[1]), 0) / z.shape.length];
-  window.ZONES = { draw(v0, u) { list(); layer(v0, u); }, spots: () => on && usable() ? doc.zones.map(mid) : [] };
-  btn.addEventListener("click", () => { set(!on); if (on) fit(); map(); });
+  const holds = (z, lon, lat) => inside(z.shape, lon, lat);
+  window.ZONES = { draw(u) { layer_(u); }, list,
+    at(lon, lat) { const n = on && usable() ? doc.zones.findIndex(z => holds(z, lon, lat)) : -1; return n < 0 ? "" : `Fishing zone ${n + 1}: ${word(doc.zones[n].score).toLowerCase()}, ${doc.zones[n].score.toFixed(1)} of 10`; }, spots: () => on && usable() ? doc.zones.map(mid) : [] };
+  btn.addEventListener("click", () => { set(!on); map(); });
   $("zonelist").addEventListener("click", e => {
     const b = e.target.closest("[data-zone]"); if (!b) return;
     const z = doc.zones[+b.dataset.zone]; set(true);
-    view = { X: (z.lon + 75.4) * 1e4, Y: (z.lat - 23.45) * 1e4, W: 1500 }; viewName = ""; map();
-    $("map").scrollIntoView({ block: "center", behavior: "smooth" });
+    location.hash = "ocean"; go(); view = { X: (z.lon + 75.4) * 1e4, Y: (z.lat - 23.45) * 1e4, W: 2600 };
+    const q = $("mapbox"), k = view.W / q.clientWidth, c = clear(); view.Y -= (c.foot - c.top) / 2 * k;      // centered in the part no panel covers
+    probe = [(z.lon + 75.4) * 1e4, (z.lat - 23.45) * 1e4]; if (window.OCEAN) OCEAN.need(); map();
   });
   try { doc = check(JSON.parse(localStorage.getItem(KEY))); } catch (e) { doc = null; }
-  sec.hidden = false; nav.hidden = false; button(); map(); load();
+  sec.hidden = false; button(); list(); map(); load();
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastTry > 36e5) load(); });
 })();

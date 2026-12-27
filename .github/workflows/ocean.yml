@@ -1,0 +1,30 @@
+name: Currents, sea height and deep temperature
+# Refreshes ocean.json on the ocean-data branch, which ocean.js reads. main is never changed.
+on:
+  schedule:
+    - cron: "11 2,8,14,20 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [ocean.py, .github/workflows/ocean.yml]
+permissions:
+  contents: write
+concurrency: ocean
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir "$RUNNER_TEMP/out"
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q numpy h5py
+          "$RUNNER_TEMP/py/bin/python" ocean.py "$RUNNER_TEMP/out/ocean.json"
+      - name: Publish as a single commit
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b ocean-data
+          git add ocean.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Ocean model data"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ocean-data

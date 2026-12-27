@@ -48,7 +48,7 @@
     }
     // keep the official Bahamas Met line that the page wrote under the figures
     const official = small.innerHTML.includes("<br>") ? small.innerHTML.slice(small.innerHTML.indexOf("<br>")) : "";
-    small.innerHTML = `${text}. Live model estimate for ${clock(c.time)} Nassau time from ` +
+    small.innerHTML = `${text}. Live model estimate for ${clock(c.time)} from ` +
       `<a href="https://open-meteo.com/">Open-Meteo</a>, not a measurement.` + official;
   }
 
