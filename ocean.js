@@ -281,10 +281,11 @@
         $("deeppick").innerHTML = o.depths.map((m, n) => `<button type="button" data-level="${n}" aria-pressed="${n === level}">${feet(m)} ft</button>`).join("");
       } else if (playing) stopPlay();
       flowing(name === "cur" && pic ? b : null);
-      let over = name === "cur" && pic ? arrows(b) : "";
+      let over = name === "cur" && pic ? arrows(b) : ""; const put = [];
       if (name === "struct" && pic) Object.entries(pic.marks).forEach(([f, pts], n) => {                                    // one label per depth line, spread across the view
         const wx = b.x0 + b.W * [.2, .75, .45, .25, .7, .4, .6][n], wy = b.y0 + b.head + (b.H - b.head - b.foot) * [.8, .7, .35, .5, .25, .15, .55][n]; let best = null, bd = Infinity;
-        for (const p of pts) { const d = (p[0] - wx) ** 2 + (p[1] - wy) ** 2; if (d < bd && p[0] > b.x0 + 34 * b.u && p[0] < b.x0 + b.W - 90 * b.u && b.seen(p[0], p[1] - 14 * b.u) && b.seen(p[0], p[1] + 14 * b.u)) { bd = d; best = p; } }
+        for (const p of pts) { const d = (p[0] - wx) ** 2 + (p[1] - wy) ** 2; if (d < bd && !put.some(q => Math.abs(q[0] - p[0]) < 56 * b.u && Math.abs(q[1] - p[1]) < 16 * b.u) && p[0] > b.x0 + 34 * b.u && p[0] < b.x0 + b.W - 90 * b.u && b.seen(p[0], p[1] - 14 * b.u) && b.seen(p[0], p[1] + 14 * b.u)) { bd = d; best = p; } }
+        if (best) put.push(best);
         if (best) over += `<text x="${best[0]}" y="${best[1] + 4 * b.u}" text-anchor="middle" style="${b.halo};font-size:${11.5 * b.u}px;font-weight:700">${(+f).toLocaleString("en-US")} ft</text>`;
       });
       return over;
