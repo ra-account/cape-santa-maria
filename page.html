@@ -236,7 +236,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 8px}
  <svg id="map" role="application" tabindex="0" aria-label="Map of the water around Cape Santa Maria. Arrow keys move it, plus and minus zoom, Enter reads the center."></svg>
  <canvas id="flow" aria-hidden="true"></canvas>
  <div class="layers" id="layers" role="group" aria-label="Show on the map">
-  <button type="button" data-layer="fish">Fishable water</button><button type="button" data-layer="score" hidden>Fishing score</button><button type="button" data-layer="sst" hidden>Surface temp</button><button type="button" data-layer="cur" hidden>Currents</button><button type="button" data-layer="ssh" hidden>Sea height</button><button type="button" data-layer="deep" hidden>Deep temp</button><button type="button" data-layer="struct" hidden>Structure</button><button type="button" data-layer="chl" hidden>Chlorophyll</button>
+  <button type="button" data-layer="fish">Fishable water</button><button type="button" data-layer="radar" hidden>Rain radar</button><button type="button" data-layer="score" hidden>Fishing score</button><button type="button" data-layer="sst" hidden>Surface temp</button><button type="button" data-layer="cur" hidden>Currents</button><button type="button" data-layer="ssh" hidden>Sea height</button><button type="button" data-layer="deep" hidden>Deep temp</button><button type="button" data-layer="struct" hidden>Structure</button><button type="button" data-layer="chl" hidden>Chlorophyll</button>
  </div>
  <div class="fabs">
   <button type="button" id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -592,7 +592,7 @@ const NAMED=["north","northeast","east","southeast","south","southwest","west","
 let base="sat";try{if(localStorage.getItem("cs-base")==="chart")base="chart"}catch(e){}
 let layer="fish";   // what the map shows: fish, "" for wind alone, or one of the layers in ocean.js. Always opens on fishable water
 /* views: center, and the width in map units that must be visible */
-const VIEWS={fish:[450,2080,4400],water:[-700,3900,8200]};
+const VIEWS={fish:[450,2080,4400],water:[-700,3900,8200],radar:[563,2099,26000]};
 let view={X:VIEWS.fish[0],Y:VIEWS.fish[1],W:VIEWS.fish[2]};
 /* [X, Y, label, kind, widest view that shows it, side]. The launch and resort were placed by the page owner; the other names are from OpenStreetMap. */
 const PINS=[[785.3,2076.6,"Boat launch","launch",800,1],[688.3,2049.2,"Cape Santa Maria Beach Resort","pin",800,1],
@@ -637,7 +637,8 @@ function fishLayer(u,x0,y0,W,H,halo,Z){const m=mapWind();if(!m.pairs)return null
 function clear(){const h=$("mapbox").clientHeight,wide=innerWidth>=900,dock=wide?0:h-$("dock").offsetTop;return {top:58,foot:Math.min(dock+6,h*.6)}}
 function show(name){const px=$("mapbox").clientWidth,py=$("mapbox").clientHeight,v=VIEWS[name];if(!px)return;const c=clear(),free=Math.max(120,py-c.top-c.foot);
  view={X:v[0],Y:v[1],W:Math.max(v[2],.95*v[2]*px/free)};if(name==="fish"){view.W=Math.min(view.W,7300);view.X=Math.min(v[0],(7400-view.W)/2/KX)}view.Y-=(c.foot-c.top)/2*view.W/px;}
-const WIDEST=17000,limit=()=>{view.W=Math.max(180,Math.min(WIDEST,view.W));view.X=Math.max(-13000,Math.min(8000,view.X));view.Y=Math.max(-3500,Math.min(15000,view.Y))};
+const farOut=()=>layer==="radar"&&!!window.RADAR,widest=()=>farOut()?64000:17000;   // the rain radar reaches over all the islands
+const limit=()=>{const [w,e,s,n]=farOut()?[-45000,27000,-28000,40000]:[-13000,8000,-3500,15000];view.W=Math.max(180,Math.min(widest(),view.W));view.X=Math.max(w,Math.min(e,view.X));view.Y=Math.max(s,Math.min(n,view.Y))};
 let due=0;const soon=()=>{if(!due)due=requestAnimationFrame(()=>{due=0;map()})};
 let me=null;      // the phone's own position, [X, Y], only after the button is pressed
 let probe=null;   // the tapped point, [X, Y]
@@ -649,8 +650,8 @@ function map(){const PX=$("mapbox").clientWidth,PY=$("mapbox").clientHeight;if(!
  const bg=$("mbg");bg.setAttribute("x",x0-50);bg.setAttribute("y",y0-50);bg.setAttribute("width",W+100);bg.setAttribute("height",H+100);bg.setAttribute("fill",sat?"#0a3850":water?"#4e5a5f":"var(--mw)");
  $("msat").style.display=sat?"":"none";
  const halo=`paint-order:stroke;stroke:var(--mh);stroke-width:${3.5*u}px;stroke-linejoin:round`,seen=(px,py)=>px>=x0&&px<=x0+W&&py>=y0+head&&py<=y0+H-foot;
- const mw=mapWind(),lay=layer==="fish"?fishLayer(u,x0,y0+head,W,H-head-foot,halo,Z):null;let o=(sat?coastLine(u):Z>3500?`<path d="${P.land}" fill="var(--ml)" stroke="var(--mc)" stroke-width="${u}"/>`:chartLayer(u))+(lay?lay.fill:"");
- if(Z>500&&water!=="struct"&&water!=="sst")[["1","var(--d1)","100 m",.24,.36],["5","var(--d5)","500 m",.62,.1],["K","var(--dk)","1,000 m",.14,.7]].forEach(([k,col,t,fx,fy])=>{
+ const mw=mapWind(),lay=layer==="fish"?fishLayer(u,x0,y0+head,W,H-head-foot,halo,Z):null;let o=(sat||water==="radar"?coastLine(u):Z>3500?`<path d="${P.land}" fill="var(--ml)" stroke="var(--mc)" stroke-width="${u}"/>`:chartLayer(u))+(lay?lay.fill:"");
+ if(Z>500&&!["struct","sst","radar"].includes(water))[["1","var(--d1)","100 m",.24,.36],["5","var(--d5)","500 m",.62,.1],["K","var(--dk)","1,000 m",.14,.7]].forEach(([k,col,t,fx,fy])=>{
   o+=`<path d="${depthPath[k]}" fill="none" stroke="${col}" stroke-width="${(water?1:1.6)*u}" stroke-linejoin="round" opacity="${water?.4:.85}"/>`;if(water)return;
   let best=null,bd=Infinity;depths[k].forEach(l=>l.forEach(([X,Y])=>{const px=sx(X),py=sy(Y);if(px<x0+W*.09||px>x0+W*.84||!seen(px,py-9*u)||!seen(px,py+9*u))return;const q=(px-x0-W*fx)**2+(py-y0-head-(H-head-foot)*fy)**2;if(q<bd){bd=q;best=[px,py]}}));
   if(best)o+=`<text x="${best[0]}" y="${best[1]+4*u}" text-anchor="middle" style="${halo};font-size:${11*u}px;font-weight:700;fill:${col}">${t}</text>`});
@@ -667,17 +668,17 @@ function map(){const PX=$("mapbox").clientWidth,PY=$("mapbox").clientHeight;if(!
   let sd=px<x0+W*.28?1:px>x0+W*.72?-1:side;if(sd>0&&px+wide>x0+W)sd=-1;else if(sd<0&&px-wide<x0)sd=1;
   o+=`<text x="${px+sd*8*u}" y="${py+4*u}" text-anchor="${sd<0?"end":"start"}" style="${halo};font-size:${11.5*u}px;font-weight:600">${t}</text>`});
  const sea=(X,Y,t)=>{o+=`<text class="wn" x="${sx(X)}" y="${sy(Y)}" text-anchor="middle" style="${halo};font-size:${15*u}px">${t}</text>`};
- if(Z>5000){sea(-3000,5600,"Exuma Sound");sea(2100,4700,"Atlantic")}else if(Z>2200){sea(-850,3300,"Exuma Sound");sea(1350,3300,"Atlantic Ocean")}else if(Z>800){sea(200,2250,"Exuma Sound");sea(1200,2180,"Atlantic")}else if(Z>400){sea(440,2330,"Exuma Sound");sea(940,2300,"Atlantic")}
- const nm=Z/166.8,bar=[.1,.25,.5,1,2,5,10,20].filter(v=>v<nm/3.2).pop()||.1,bw=bar*166.8,by=y0+H-foot-8*u,bx=x0+(PX>=900?420:12)*u;
+ if(water==="radar"&&Z>5000){}else if(Z>5000){sea(-3000,5600,"Exuma Sound");sea(2100,4700,"Atlantic")}else if(Z>2200){sea(-850,3300,"Exuma Sound");sea(1350,3300,"Atlantic Ocean")}else if(Z>800){sea(200,2250,"Exuma Sound");sea(1200,2180,"Atlantic")}else if(Z>400){sea(440,2330,"Exuma Sound");sea(940,2300,"Atlantic")}
+ const nm=Z/166.8,bar=[.1,.25,.5,1,2,5,10,20,50,100].filter(v=>v<nm/3.2).pop()||.1,bw=bar*166.8,by=y0+H-foot-8*u,bx=x0+(PX>=900?420:12)*u;
  o+=`<path d="M${bx} ${by-5*u}v${5*u}h${bw}v${-5*u}" fill="none" stroke="var(--ink)" stroke-width="${1.5*u}"/><text x="${bx+4*u}" y="${by-5*u}" style="${halo};font-size:${11*u}px">${bar} nm</text>`;
  o+=`<text x="${x0+W-6*u}" y="${by}" text-anchor="end" style="${halo};font-size:${9*u}px">© OpenStreetMap · ${sat?"Sentinel-2 cloudless by EOX · GEBCO":water?OCEAN.credit(water):"GEBCO"}</text>`;
  if(lay){o+=lay.text;$("fishkey").textContent=trial?`What if: ${mw.kt} kt from the ${NAMED[mw.deg/45]}, with ${mw.ft} ft open water waves, usual for that wind. Not a forecast.`:`${say(d.date,{weekday:"long"})}\u2019s forecast: ${w} kt from ${d.dir}, ${s} ft waves in open water.${galeDay(d)?" All red because of the gale warning.":""}`}
  $("mover").innerHTML=o;
  $("maphead").textContent=water?OCEAN.title(water):lay?trial?`What if: ${mw.kt} kt ${compass(mw.deg)} wind`:"Fishable water by wind":"Wind over the Cape";
  document.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.layer===layer));
- $("basebtn").setAttribute("aria-pressed",base==="sat");$("basebtn").hidden=!!water;
+ $("basebtn").setAttribute("aria-pressed",base==="sat");$("basebtn").hidden=!!water;$("zonebtn").style.display=water==="radar"?"none":"";
  $("mapnote").textContent=(water?OCEAN.note(water)+" ":`Arrows point the way the wind blows: from ${trial?"the "+NAMED[mw.deg/45]:d.dir}, about ${mw.kt} knots. Colored lines mark 100, 500 and 1,000 meters of water. ${sat?"Satellite picture from 2016, so sandbars may have moved. ":""}`)+"Drag to move the map, pinch or use + and − to zoom, and tap the water for readings. Dashed gold line: the route from the boat launch. Depths come from the GEBCO grid, points about 450 m apart, so they are approximate. The launch, resort and route were placed by hand by the page owner. Other names come from OpenStreetMap and have not been checked. Not for navigation.";
- if(window.ZONES)ZONES.draw(u);
+ if(window.ZONES&&water!=="radar")ZONES.draw(u);
  $("mover").insertAdjacentHTML("beforeend",spots.map(q=>{const px=sx((q.lon+75.4)*1e4),py=sy((q.lat-23.45)*1e4);return seen(px,py)?`<path transform="translate(${px} ${py}) scale(${u})" d="M0 -10L3 -3.4L10 -3L4.6 1.6L6.4 8.6L0 4.8L-6.4 8.6L-4.6 1.6L-10 -3L-3 -3.4Z" fill="#fff" stroke="#05232d" stroke-width="1.6"/><text x="${px+12*u}" y="${py+4*u}" style="${halo};font-size:${12*u}px;font-weight:700">${esc(q.n)}</text>`:""}).join("")+(me?`<circle cx="${sx(me[0])}" cy="${sy(me[1])}" r="${8*u}" fill="#2f8cff" stroke="#fff" stroke-width="${3*u}"/>`:""));
  if(probe){const px=sx(probe[0]),py=sy(probe[1]);$("mover").insertAdjacentHTML("beforeend",`<g fill="none"><circle cx="${px}" cy="${py}" r="${9*u}" stroke="#000" stroke-width="${5*u}"/><circle cx="${px}" cy="${py}" r="${9*u}" stroke="#fff" stroke-width="${2.5*u}"/><circle cx="${px}" cy="${py}" r="${2*u}" fill="#fff"/></g>`)}}
 /* readings for the tapped point. ocean.js adds depth, water and current; without it only the wave estimate shows */
@@ -900,6 +901,7 @@ $("sources").innerHTML=[
  "Surface temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". Water under cloud is left blank.",
  "Currents, sea height and deep temperature (website only): "+link("https://registry.opendata.aws/noaa-rtofs/","NOAA's RTOFS ocean model")+", one frame every 6 hours, points about 4.5 nautical miles apart. A forecast, not a measurement.",
  "Fishing zones (website only): the same water temperature, surface current from "+link("https://registry.opendata.aws/noaa-rtofs/","NOAA's RTOFS ocean model")+", chlorophyll from the NOAA-20, NOAA-21 and PACE satellites through "+link("https://worldview.earthdata.nasa.gov/","NASA GIBS")+", and GEBCO_2020 depths. The scoring was made for this page and has not been tested against catches.",
+ "Rain radar (website only): the "+link("https://radars.bahamasweather.org.bs/","Bahamas Met Office radar map")+", from its radars at Stella Maris and Marsh Harbour, with a new picture about every 6 minutes. Radars go down at times, so no rain on the map does not prove a clear sky. Island shapes in the wide view: Natural Earth.",
  "Sun and moon times are calculated for the Cape.",
  "For your own live check: "+link("https://www.windy.com/23.680/-75.340?waves,23.680,-75.340,8","Windy map at the Cape")+". Its numbers are not in this page."
 ].filter(Boolean).map(x=>`<li>${x}</li>`).join("");
@@ -958,13 +960,14 @@ $("trydeg").insertAdjacentHTML("beforeend",NAMED.map((n,k)=>`<option value="${k*
 initMap();fish();pick(start);planner();helm();setInterval(helm,60000);
 routeMap();
 /* map controls */
+const home=()=>farOut()?"radar":window.OCEAN&&OCEAN.has(layer)?"water":"fish";
 function pickLayer(name){const was=layer;layer=name===layer?"":name;const wide=window.OCEAN&&OCEAN.has(layer);
- if(wide&&!(window.OCEAN&&OCEAN.has(was))&&view.W*400/$("mapbox").clientWidth<6500){map();show("water")}else if(layer==="fish"&&was!=="fish"){map();show("fish")}map()}
+ if(farOut()){map();show("radar")}else if(was==="radar"){map();show(wide?"water":"fish")}else if(wide&&!(window.OCEAN&&OCEAN.has(was))&&view.W*400/$("mapbox").clientWidth<6500){map();show("water")}else if(layer==="fish"&&was!=="fish"){map();show("fish")}map()}
 $("layers").addEventListener("click",e=>{const b=e.target.closest("[data-layer]");if(!b)return;pickLayer(b.dataset.layer);b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});
 $("basebtn").addEventListener("click",()=>{base=base==="sat"?"chart":"sat";try{localStorage.setItem("cs-base",base)}catch(e){}map();routeMap()});
-const zoom=(k,cx=.5,cy=.5)=>{const q=$("mapbox"),a=view.W,b=Math.max(180,Math.min(WIDEST,a*k)),px=q.clientWidth,py=q.clientHeight;view.X+=(cx-.5)*(a-b)/KX;view.Y-=(cy-.5)*(a-b)*py/px;view.W=b;soon()};
+const zoom=(k,cx=.5,cy=.5)=>{const q=$("mapbox"),a=view.W,b=Math.max(180,Math.min(widest(),a*k)),px=q.clientWidth,py=q.clientHeight;view.X+=(cx-.5)*(a-b)/KX;view.Y-=(cy-.5)*(a-b)*py/px;view.W=b;soon()};
 $("zin").addEventListener("click",()=>zoom(1/1.5));$("zout").addEventListener("click",()=>zoom(1.5));
-$("zhome").addEventListener("click",()=>{show(window.OCEAN&&OCEAN.has(layer)?"water":"fish");map()});
+$("zhome").addEventListener("click",()=>{show(home());map()});
 $("unfold").addEventListener("click",()=>{const f=$("mapcard").classList.toggle("fold");$("unfold").textContent=f?"More":"Less";$("unfold").setAttribute("aria-expanded",!f);map()});
 if(innerWidth>=900)$("unfold").click();
 /* the position stays on the phone: it is only drawn on the map */
@@ -1001,7 +1004,7 @@ function go(){const h=location.hash.slice(1),[a,b]=(OLD[h]||h).split("-"),name=d
  box.querySelectorAll(".pick a").forEach(l=>{if(l.hash===`#${name}-${sub}`)l.setAttribute("aria-current","page");else l.removeAttribute("aria-current")});
  $("days").hidden=name==="more"&&!["report","compare"].includes(sub);
  $("warnpill").hidden=name==="now"||!alerts;
- if(name==="ocean"){if(!started){started=true;$("probe").hidden=true;map();show(layer==="fish"||!window.OCEAN?"fish":"water")}map()}else if(window.OCEAN)OCEAN.rest();
+ if(name==="ocean"){if(!started){started=true;$("probe").hidden=true;map();show(home())}map()}else if(window.OCEAN)OCEAN.rest();
  $("week").querySelector("[aria-pressed=true]")?.scrollIntoView({inline:"center",block:"nearest"})}
 const alerts=["headline","mooring","stale"].filter(k=>!$(k).hidden).length;$("warnpill").innerHTML=`⚠ ${alerts}<span> warning${alerts===1?"":"s"}</span>`;$("warnpill").setAttribute("aria-label",`${alerts} warning${alerts===1?"":"s"}. Open Today to read.`);
 addEventListener("hashchange",go);
