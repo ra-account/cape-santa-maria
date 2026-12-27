@@ -18,8 +18,8 @@
   const FT = 3.281, DROP = [0, 100, 300, 600, 1200, 3000, 6000, 9000, 15000];                 // feet, one per step of the depth ramp
   const feet = m => (m * FT < 1000 ? Math.round(m * FT / 10) * 10 : Math.round(m * FT / 100) * 100).toLocaleString("en-US");
   const LAYERS = {
-    radar: { title: "Rain radar", from: "radar", credit: "RainViewer",
-      note: "Rain seen by radar, from RainViewer, which includes the Bahamas Met radar at Stella Maris. Press play for the last 2 hours to see which way it is moving. Rings show the distance from the Cape. Dark areas are out of radar range. A radar can be down, and small or distant showers can be missed, so no color does not prove a clear sky. It does not show lightning." },
+    radar: { title: "Rain radar", from: "radar", credit: "Bahamas Met Office radar",
+      note: "Rain seen by the Bahamas Met Office radars at Stella Maris and Marsh Harbour. Press play for the last 2 hours to see which way it is moving. Rings show the distance from the Cape. Dark areas are out of radar range. A radar can be down, and small or distant showers can be missed, so no color does not prove a clear sky. It does not show lightning." },
     sst: { title: "Sea surface temperature", from: "sst", ramp: "heat", credit: "GOES-19, NOAA CoastWatch",
       note: "White lines are half a degree apart, thicker on whole degrees. Where they bunch together the temperature changes fast: that is a break. Colors stretch to fit the water in view. Points are about 1 nm apart, so check the gauge on the boat." },
     cur: { title: "Surface currents", from: "ocean", ramp: "speed", credit: "NOAA RTOFS",
@@ -290,7 +290,7 @@
 
   window.OCEAN = {
     has: name => name in LAYERS && (name !== "radar" || !!window.RADAR),
-    title: name => name === "deep" && SRC.ocean.data ? `Temperature at ${feet(SRC.ocean.data.depths[level])} ft` : LAYERS[name].title,
+    title: name => name === "radar" ? RADAR.title() : name === "deep" && SRC.ocean.data ? `Temperature at ${feet(SRC.ocean.data.depths[level])} ft` : LAYERS[name].title,
     credit: name => LAYERS[name].credit,
     note: name => LAYERS[name].note + (LAYERS[name].from === "ocean" ? " It is a computer forecast with points about 4.5 nautical miles apart, so small eddies and rips are missing." : ""),
     need() { load("sst"); load("ocean"); load("depth"); },
