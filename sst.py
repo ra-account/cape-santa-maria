@@ -1,4 +1,4 @@
-"""Fetch sea temperature around the Cape and write sst.json for the "Water temp" map.
+"""Fetch sea temperature around the Cape and write sst.json for the "Surface temp" map.
 Run:  python3 sst.py [output file]        (standard library only)
 .github/workflows/sst.yml runs this every 3 hours and publishes the file on the sst-data branch,
 because NOAA's servers do not let a web page read them directly.

@@ -34,13 +34,13 @@ html = f"""<!doctype html>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<style>:root{{color-scheme:dark;background:#0a1214;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}}body{{margin:0;font:14px system-ui,sans-serif}}img{{max-width:100%}}[hidden]{{display:none!important}}</style>
+<style>:root{{color-scheme:dark;background:#0a1214}}body{{margin:0;font:14px system-ui,sans-serif}}img{{max-width:100%}}[hidden]{{display:none!important}}</style>
 {head}
 </head>
 <body>
 {body}
 <script src="live.js"></script>
-<script src="sst.js"></script>
+<script src="ocean.js"></script>
 <script src="zones.js"></script>
 <script src="install.js"></script>
 <script src="visits.js"></script>

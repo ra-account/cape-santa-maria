@@ -15,260 +15,353 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<style>:root{color-scheme:dark;background:#0a1214;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:dark;background:#0a1214}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Cape Santa Maria Offshore</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
 <style>
 /* Bahamian flag palette (aquamarine #00778b, gold #ffc72c, black). Dark is the standard look; the Light mode button switches and is remembered.
-   Layout: header, conditions now, week, chosen day beside the map, then best times, the cut and detail. */
+   Layout: an app. Slim header, day picker, one screen at a time, five tabs (bottom on a phone, left side on a computer).
+   Screens are <section class="view" data-view-of="...">; go() and the address (#ocean, #fishing/when ...) choose which one shows. */
 :root{--paper:#0a1214;--panel:#121e21;--line:#24393e;--edge:#3a585f;--ink:#e9f3f4;--mute:#96adb2;--shoal:#173339;
---mag:#3fc1d5;--gold:#ffc72c;--tag:#ffc72c;--go:#52d18c;--rough:#f0ae3e;--stop:#ff7d72;--sun:#ffc72c;--head:#005766;
+--mag:#3fc1d5;--gold:#ffc72c;--tag:#ffc72c;--go:#52d18c;--rough:#f0ae3e;--stop:#ff7d72;--sun:#ffc72c;--head:#005766;--glass:rgba(12,24,28,.9);
 --mw:#0c2b37;--ml:#24372f;--mc:#56796a;--mr:#8a9ea6;--my:#a9904a;--my2:#60522a;--mh:#081012;--route:#ffc72c;--d1:#5fd0e3;--d5:#86b4ea;--dk:#b6a9ee;color-scheme:dark;
 --disp:"Montserrat","Segoe UI",system-ui,sans-serif;--ui:"Source Sans 3","Segoe UI",system-ui,sans-serif}
-:root[data-mode="light"]{--paper:#f3f8f9;--panel:#ffffff;--line:#d5e4e7;--edge:#aec7cd;--ink:#0f1719;--mute:#506469;--shoal:#dcf0f3;
+:root[data-mode="light"]{--paper:#f3f8f9;--panel:#ffffff;--line:#d5e4e7;--edge:#aec7cd;--ink:#0f1719;--mute:#506469;--shoal:#dcf0f3;--glass:rgba(255,255,255,.94);
 --mag:#00778b;--gold:#ffc72c;--tag:#855c00;--go:#1d7745;--rough:#955800;--stop:#b42318;--sun:#ffc72c;--head:#00778b;
 --mw:#cde9f0;--ml:#f2eed9;--mc:#88a38d;--mr:#ffffff;--my:#ffdf8c;--my2:#d69f1c;--mh:#ffffff;--route:#0f1719;--d1:#00778b;--d5:#22618f;--dk:#453f93;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 var(--ui)}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--paper)}
-.wrap{max-width:1040px;margin:0 auto;padding-block:14px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font:17px/1.5 var(--ui);-webkit-tap-highlight-color:transparent}
+.app{height:100vh;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"bar" "days" "main" "tabs"}
 
-.hero{position:relative;overflow:hidden;border-radius:10px;color:#fff;background:var(--head);border-bottom:6px solid #ffc72c;padding:18px 24px 22px}
-.hero .bathy{position:absolute;inset:0;width:100%;height:100%;opacity:.16;pointer-events:none}
-.hero .marlin{position:absolute;right:26px;bottom:14px;width:min(30%,270px);height:auto;pointer-events:none}
-.hero>div{position:relative;z-index:1}
-.kicker{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;font-size:15px;font-weight:600}
-.kicker>span{display:flex;align-items:center;gap:10px}
-.flag{width:40px;height:20px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.75)}
-h1{font:700 clamp(30px,5.4vw,50px)/1.1 var(--disp);letter-spacing:-.01em;margin:22px 0 6px;text-wrap:balance}
-.hero p{margin:0;font-size:17px;color:#e6f6f9}
-.mode{font:600 14px/1 var(--ui);color:#fff;background:transparent;border:1px solid rgba(255,255,255,.7);border-radius:6px;padding:8px 12px;cursor:pointer}
-.mode:hover{background:rgba(255,255,255,.14)}
-@media(max-width:640px){.hero{padding:14px 16px}.hero .marlin{display:none}h1{margin:12px 0 4px}.hero p{font-size:15px}}
+.bar{grid-area:bar;display:flex;align-items:center;gap:11px;color:#fff;background:var(--head);border-bottom:3px solid #ffc72c;
+padding:calc(8px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px))}
+.flag{width:36px;height:18px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.75)}
+.bar>div{flex:1;min-width:0}
+h1{font:700 17px/1.2 var(--disp);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fresh{font-size:13px;line-height:1.25;color:#d5edf1}
+#warnpill{flex:none;font:700 14px/1 var(--ui);color:#3b0a05;background:#ffb3ab;border-radius:99px;padding:9px 12px;text-decoration:none}
 
-h2{font:600 clamp(21px,3.4vw,26px)/1.25 var(--disp);letter-spacing:-.005em;margin:40px 0 14px}
-h2::after{content:"";display:block;width:44px;height:3px;margin-top:8px;background:var(--gold)}
+@media(max-width:480px){#warnpill span{display:none}}
+
+.days{grid-area:days;background:var(--paper);border-bottom:1px solid var(--line)}
+.week{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:1040px;margin:0 auto;padding:8px 14px;scroll-snap-type:x proximity}
+.week::-webkit-scrollbar{display:none}
+.week button{flex:1 0 78px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;padding:6px 4px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;color:var(--ink);font:inherit;font-size:13px;line-height:1.3;cursor:pointer}
+.week button:hover{border-color:var(--edge);border-top-color:var(--c)}
+.week button[aria-pressed=true]{background:var(--shoal);box-shadow:0 0 0 2px var(--mag)}
+.week .n{font:600 22px/1.2 var(--disp);font-variant-numeric:tabular-nums}
+.week b{font-size:13px;color:var(--c);white-space:nowrap}
+.week .ht{font-weight:600;color:var(--mute);white-space:nowrap}
+.week .tag{font-weight:700;color:var(--tag);font-size:12px;line-height:1.2;white-space:nowrap}
+.app[data-tab=ocean] .week .n,.app[data-tab=ocean] .week .tag{display:none}
+.app[data-tab=ocean] .week{padding-block:6px}.app[data-tab=ocean] .week button{padding-block:3px}
+
+main{grid-area:main;position:relative;min-height:0}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:14px max(14px,env(safe-area-inset-right,0px)) 32px max(14px,env(safe-area-inset-left,0px))}
+.view>.in{max-width:1012px;margin:0 auto}
+.view:not(.on),.sub:not(.on){display:none}
+.view.ocean{padding:0;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){.view.on:not(.ocean)>.in,.sub.on{animation:rise .22s ease-out}@keyframes rise{from{opacity:.2;transform:translateY(8px)}}}
+
+.tabs{grid-area:tabs;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 7px;font-size:13px;font-weight:600;line-height:1.2;color:var(--mute);text-decoration:none}
+.tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current]{color:var(--mag);box-shadow:inset 0 3px 0 var(--mag)}
+@media(min-width:900px){
+.app{grid-template:auto auto minmax(0,1fr)/92px minmax(0,1fr);grid-template-areas:"bar bar" "tabs days" "tabs main"}
+.tabs{flex-direction:column;justify-content:flex-start;gap:4px;padding:10px 0;border-top:0;border-right:1px solid var(--line)}
+.tabs a{flex:none;padding:12px 2px}.tabs a[aria-current]{box-shadow:inset 3px 0 0 var(--mag)}
+.view{padding-top:20px}}
+
+h2{font:600 20px/1.25 var(--disp);margin:26px 0 10px}
+.sub>h2:first-child{margin-top:4px}
 h3{font:600 16px/1.3 var(--disp);margin:0 0 6px}
 p{margin:6px 0}a{color:var(--mag)}.sm{font-size:14px;color:var(--mute)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
-.upd{margin:12px 0 0;padding:2px 0 2px 12px;border-left:3px solid var(--mag);font-size:15px}
-.alert{border:1px solid color-mix(in srgb,var(--stop) 35%,var(--panel));border-left:5px solid var(--stop);border-radius:6px;background:color-mix(in srgb,var(--stop) 6%,var(--panel));padding:12px 16px;margin-top:12px}
-.alert b{color:var(--stop)}
-
-.helm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-@media(min-width:760px){.helm{grid-template-columns:repeat(4,minmax(0,1fr))}.helm>.big{grid-column:span 2}}
-.helm>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
-.helm>.big{border-top:4px solid var(--mag)}
-.helm>.call{border-top:4px solid var(--c)}
-.helm span{display:block;font-size:14px;font-weight:600;color:var(--mute)}
-.helm strong{display:block;font:600 21px/1.25 var(--disp);margin:4px 0;color:var(--c,var(--ink));font-variant-numeric:tabular-nums}
-.helm>.big strong{font-size:clamp(20px,4.6vw,32px)}
-.helm small{display:block;font-size:14px;line-height:1.35;color:var(--mute)}
-.helm .warrow{display:inline-block;width:.85em;height:.85em;margin-right:.3em;vertical-align:-.06em}
-.helm .spark{margin-top:6px}
-.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;gap:4px;margin-top:12px;overflow-x:auto;background:var(--paper);border-bottom:1px solid var(--line);scrollbar-width:none}
-.nav a{flex:none;color:var(--ink);padding:11px 12px 9px;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
-.nav a:hover{color:var(--mag);border-bottom-color:var(--mag)}
-
-.week{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-@media(min-width:760px){.week{grid-template-columns:repeat(8,1fr)}}
-.week button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 3px 9px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:8px;color:var(--ink);font:inherit;cursor:pointer;min-width:0}
-.week button:hover{border-left-color:var(--edge);border-right-color:var(--edge);border-bottom-color:var(--edge)}
-.week button[aria-pressed=true]{background:var(--shoal);box-shadow:0 0 0 2px var(--mag)}
-.week .n{font:600 25px/1.2 var(--disp);font-variant-numeric:tabular-nums}
-.week span{font-size:13px}
-.week .ht{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.week b{font-weight:700;font-size:14px;line-height:1.2;color:var(--c)}
-.week .lab{font-size:12px;line-height:1.3;margin-top:3px;color:var(--mute);white-space:nowrap}
-.week .tag{font-weight:700;color:var(--tag);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.panel+.panel,.cols+.panel,details.panel{margin-top:12px}
+details>summary{cursor:pointer;font-weight:600}
+.alert{border:1px solid color-mix(in srgb,var(--stop) 35%,var(--panel));border-left:5px solid var(--stop);border-radius:10px;background:color-mix(in srgb,var(--stop) 6%,var(--panel));padding:10px 14px;margin-bottom:10px;font-size:16px;line-height:1.4}
+.alert b,.alert summary{color:var(--stop);font-weight:700}
 .adv{border-left:3px solid var(--gold);padding-left:10px;font-weight:600}
 :focus-visible{outline:3px solid var(--mag);outline-offset:2px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px;margin-top:12px;align-items:start}
-.verdict{font:700 38px/1.15 var(--disp);margin:6px 0 8px;color:var(--c)}
+
+.day{position:relative;overflow:hidden;border-top:5px solid var(--c)}
+.day .top{display:flex;align-items:center;gap:16px}
+.gauge{width:104px;flex:none}.gauge text{font-family:var(--disp)}
+.verdict{font:700 34px/1.1 var(--disp);margin:2px 0;color:var(--c)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.trio div{background:var(--shoal);border-radius:10px;padding:9px 10px;min-width:0}
+.trio span,.trio small{display:block;font-size:13px;line-height:1.3;color:var(--mute)}
+.trio strong{display:block;font:600 20px/1.3 var(--disp);font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .meter{display:grid;grid-template-columns:96px 1fr 36px;gap:10px;align-items:center;margin:9px 0;font-size:15px;font-weight:600}
 .meter i{height:8px;background:var(--shoal);display:block;border-radius:4px;overflow:hidden}
 .meter i b{display:block;height:100%;background:var(--mag);border-radius:4px}
 .meter strong{text-align:right;font-variant-numeric:tabular-nums}
-.pips{display:inline-flex;gap:4px;vertical-align:middle;margin-right:8px}
-.pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mag)}.pips i.on{background:var(--mag)}
+@media(min-width:760px){.day{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}}
+
+.helm,.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:760px){.helm,.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.helm>*,.tiles div{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 13px;min-width:0;color:var(--ink);text-decoration:none}
+.helm>a:hover{border-color:var(--mag)}
+.helm>.call{border-left:4px solid var(--c)}
+.helm span,.tiles div>.sm:first-child{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.helm strong,.tiles strong{display:block;font:600 20px/1.3 var(--disp);margin:2px 0;color:var(--c,var(--ink));font-variant-numeric:tabular-nums}
+.helm small,.tiles .sm{display:block;font-size:14px;line-height:1.35;color:var(--mute)}
+.helm .warrow{display:inline-block;width:.85em;height:.85em;margin-right:.3em;vertical-align:-.06em}
+.helm .spark{margin-top:6px}
+
 svg{display:block;width:100%;height:auto}
 svg text{font-family:var(--ui);font-size:12px;fill:var(--ink)}
 .scroll{overflow-x:auto}
-.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-@media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}
-.tiles div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:0}
-.tiles .sm{display:block;line-height:1.3}
-.tiles div>.sm:first-child{font-weight:600}
-.tiles strong{display:block;font:600 21px/1.35 var(--disp);font-variant-numeric:tabular-nums}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--line)}
 tr:first-child th{font-size:13px;font-weight:700;color:var(--mute)}
-select,.btn{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:6px 10px}
-.btn{cursor:pointer;font-size:15px;font-weight:600;line-height:1.2;padding:6px 12px}
+select,.btn{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:6px 10px}
+.btn{display:inline-block;cursor:pointer;font-size:15px;font-weight:600;line-height:1.2;padding:10px 14px;text-decoration:none}
 .btn:hover{border-color:var(--mag)}
-.btn[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:var(--panel)}
+.btn.main{background:var(--mag);border-color:var(--mag);color:var(--panel)}
 input[type=range]{width:100%;accent-color:var(--mag)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
 ul{padding-left:18px;margin:6px 0}
-.btns{display:flex;flex-wrap:wrap;gap:6px}
-.seg{margin-bottom:6px}.maplab{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 4px}
-.mapmove{display:flex;flex-wrap:wrap;gap:8px 18px;padding:9px 0 10px;border-bottom:1px solid var(--line)}.mapmove>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mapmove .maplab{margin:0 2px 0 0}
-.mapmove button{font:600 14px/1.2 var(--ui);color:var(--ink);background:none;border:1px dashed var(--edge);border-radius:99px;min-height:36px;padding:5px 12px;cursor:pointer}.mapmove button:hover{border-color:var(--mag)}.mapmove button[aria-pressed=true]{border-style:solid;border-color:var(--mag);color:var(--mag)}
-#zin,#zout{min-width:44px;font-size:20px;line-height:1;border-style:solid;background:var(--shoal)}
-#map{touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.sst p{margin:8px 0 6px}.ramp{height:12px;border-radius:4px}.ends{display:flex;justify-content:space-between}
+.pick{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+.pick a{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-size:15px;font-weight:600;line-height:1.2;color:var(--mute);text-decoration:none}
+.pick a[aria-current]{background:var(--shoal);color:var(--ink);box-shadow:0 0 0 1px var(--mag)}
+.menu{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);margin-bottom:14px}
+.menu a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.menu a:last-child{border-bottom:0}.menu a:hover{background:var(--shoal)}
+.menu a::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none}
+.menu b{display:block;line-height:1.3}.menu small{font-size:14px;color:var(--mute);line-height:1.3;display:block}
+.back+h2{margin-top:0}
+.back{display:inline-block;padding:4px 0 10px;font-weight:600;text-decoration:none}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #routemap{border:1px solid var(--line);border-radius:8px;overflow:hidden}
 #cutbar{--go:#2a9d63;--rough:#eaa51c;--stop:#cf4436}
 .win{border-top:3px solid var(--mag)}
 .win:first-child{border-top-color:var(--gold)}
-.zone .meter{margin:10px 0 0}.zone .meter+p{margin:0}.nav a[hidden]{display:none}
+.zone .meter{margin:10px 0 0}.zone .meter+p{margin:0}
 .win strong{display:block;font:600 20px/1.35 var(--disp)}
 .report h3{margin-top:18px;color:var(--mag)}.report h3:first-child{margin-top:0}
-.tall{max-height:520px;overflow:auto}
-h2[id]{scroll-margin-top:56px}
 .wn{font-style:italic;font-weight:600;letter-spacing:.08em;opacity:.8}
-#map.sat,#routemap.sat{--ink:#ffffff;--mute:#d6edf1;--mh:#05232d;--route:#ffc72c;--mag:#9be7f0;--go:#52d18c;--stop:#ff6f61;--gold:#ffc72c;--panel:#0f2a31;--edge:#9fd3dc;--d1:#9be7f0;--d5:#cbdcff;--dk:#e3d6ff}
-.helm[hidden]{display:none}
-#fishbar p{margin:6px 0}#fishbar .adv{font-size:15px;line-height:1.35;margin:8px 0 10px}#fishbar label{font-size:15px;font-weight:600}.fishkey{font-size:13px;font-weight:600;white-space:nowrap}.fishkey i{display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--k);vertical-align:-2px;margin:0 5px 0 0}.fishkey i+i,.fishkey i:not(:first-child){margin-left:7px}
+
+/* the map screen: the map fills it and everything else floats on top */
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map:focus-visible{outline-offset:-3px}
+#map:active{cursor:grabbing}
+#flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map.sat,#routemap.sat{--ink:#ffffff;--mute:#d6edf1;--mh:#05232d;--route:#ffc72c;--mag:#9be7f0;--go:#52d18c;--stop:#ff6f61;--gold:#ffc72c;--panel:#0f2a31;--edge:#9fd3dc;--d1:#9be7f0;--d5:#cbdcff;--dk:#e3d6ff;--ml:#24372f;--mc:#56796a;--mw:#0c2b37}
+.layers{position:absolute;inset:0 0 auto;display:flex;gap:7px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.layers::-webkit-scrollbar{display:none}
+.layers button,.fabs button,.fabs2 button{font:600 14px/1 var(--ui);color:var(--ink);background:var(--glass);border:1px solid var(--edge);box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer}
+.layers button{flex:none;border-radius:99px;padding:11px 14px}
+.layers button[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:var(--panel)}
+.fabs{position:absolute;right:12px;top:62px;display:grid;gap:8px}
+.fabs button{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;padding:0}
+.fabs button[aria-pressed=true]{color:var(--mag);border-color:var(--mag)}
+.fabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dock{position:absolute;left:10px;right:10px;bottom:10px;display:grid;gap:8px;pointer-events:none}
+.dock>*{pointer-events:auto;background:var(--glass);border:1px solid var(--edge);border-radius:14px;padding:10px 13px;box-shadow:0 2px 12px rgba(0,0,0,.35);min-width:0}
+@media(min-width:900px){.dock{right:auto;width:390px;left:14px;bottom:14px}}
+@media(max-width:899px){.reading #oceanstatus,.reading #fishkey,.reading .fishkey,.reading #fishbar p:not(.adv),.reading #zhome,.reading #zonebtn,.reading #basebtn{display:none}}   /* readings open on a phone: leave room for the map */
+.dock .hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dock .hd b{font:600 15px/1.3 var(--disp)}
+.dock .hd button{flex:none;min-width:34px;height:30px;font:600 14px/1 var(--ui);color:var(--ink);background:none;border:1px solid var(--edge);border-radius:8px;cursor:pointer}
+.dock p{margin:5px 0;font-size:14px;line-height:1.35}
+.dock select{padding:3px 6px;font-size:15px}
+.fishkey{display:flex;flex-wrap:wrap;gap:2px 12px;font-weight:600}.fishkey i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--k);margin-right:5px;vertical-align:-1px}
+.ramp{height:12px;border-radius:4px;margin-top:7px}.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.times{display:flex;align-items:center;gap:10px;margin-top:5px}
+.times button{flex:none;width:40px;height:36px;border-radius:9px;border:1px solid var(--edge);background:none;color:var(--ink);cursor:pointer;padding:7px 9px}
+.times button svg{fill:currentColor}
+.times input{flex:1;min-width:0}.times output{flex:none;width:92px;text-align:right;font-size:14px;font-weight:600}
+.deep{display:flex;gap:5px;margin-top:7px}
+.deep button{flex:1;font:600 14px/1 var(--ui);padding:8px 2px;border-radius:8px;border:1px solid var(--edge);background:none;color:var(--ink);cursor:pointer}
+.deep button[aria-pressed=true]{background:var(--shoal);border-color:var(--mag)}
+#probe dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin:6px 0 2px}
+#probe dt{font-size:13px;line-height:1.2;color:var(--mute)}#probe dd{margin:0;font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+dialog{margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:80dvh;overflow:auto;border:1px solid var(--line);border-radius:16px 16px 0 0;background:var(--panel);color:var(--ink);padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px))}
+dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 8px}
+@media(min-width:900px){dialog{margin:auto;border-radius:16px}}
 </style>
 </head>
 <body>
 
-<div class="wrap">
-<header class="hero">
-<svg class="bathy" id="bathy" viewBox="-1500 120 3300 1150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-<div><div class="kicker"><span><svg class="flag" viewBox="0 0 200 100" role="img" aria-label="Flag of The Bahamas"><rect width="200" height="100" fill="#00778b"/><rect y="33.33" width="200" height="33.34" fill="#ffc72c"/><path d="M0 0L86.6 50L0 100Z" fill="#000"/></svg>Long Island, Bahamas · 23°41′N 75°20′W</span><button type="button" class="mode" id="mode">Light mode</button></div>
-<h1>Cape Santa Maria Offshore</h1>
-<p>Fishing and boating forecast</p></div>
-<svg class="marlin" viewBox="14 0 512 266" aria-hidden="true" focusable="false"><g transform="rotate(-12 272 115)" fill="#ffc72c"><path d="M188 146 C180 160 166 172 146 180 C156 164 160 152 160 140 Z"/><path d="M152 104 C144 94 132 88 118 86 C126 94 128 104 128 111 Z"/><path d="M520 100 L405 103 C392 96 374 86 354 82 C350 62 338 40 314 18 C316 44 310 64 290 76 C258 84 214 88 176 98 C146 106 118 112 94 115 C82 96 66 68 34 38 C46 78 58 100 68 119 C58 140 44 170 26 206 C56 180 80 146 96 125 C130 130 180 149 248 157 C300 162 346 154 374 139 C390 130 406 122 432 116 C420 113 412 111 404 109 Z"/><path d="M338 134 C318 154 288 184 236 200 C268 174 288 150 308 134 Z" stroke="#00778b" stroke-width="4"/><circle cx="389" cy="104" r="5" fill="#00596a"/></g></svg>
+<div class="app" id="app" data-tab="now">
+<header class="bar">
+ <svg class="flag" viewBox="0 0 200 100" role="img" aria-label="Flag of The Bahamas"><rect width="200" height="100" fill="#00778b"/><rect y="33.33" width="200" height="33.34" fill="#ffc72c"/><path d="M0 0L86.6 50L0 100Z" fill="#000"/></svg>
+ <div><h1>Cape Santa Maria Offshore</h1><div id="fresh"></div></div>
+ <a id="warnpill" href="#now" hidden></a>
 </header>
-<p class="upd" id="stamp"></p>
-<div class="alert" id="stale" hidden></div>
-<div class="helm" id="helm" aria-label="Right now" hidden></div>
-<div class="alert" id="headline" hidden></div>
-<div class="alert" id="mooring" hidden></div>
-<nav class="nav" aria-label="Sections"><a href="#where-to-fish" id="zonenav" hidden>Where to fish</a><a href="#best-times">Best times</a><a href="#the-cut">The cut</a><a href="#hours">Hour by hour</a><a href="#full-report">Full report</a><a href="#month-ahead">30 days</a></nav>
+<div class="days" id="days"><div class="week" id="week" role="group" aria-label="Choose a day"></div></div>
+<nav class="tabs" aria-label="Screens">
+ <a href="#now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>Today</a>
+ <a href="#ocean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/></svg>Map</a>
+ <a href="#fishing/where"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c4-6 10-6 14-1l4-3v8l-4-3c-4 5-10 5-14-1z"/><path d="M7.5 11.5v.01"/></svg>Fish</a>
+ <a href="#tides/cut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6-3 9 0s6 3 9 0M3 13c3-3 6-3 9 0s6 3 9 0M3 18c3-3 6-3 9 0s6 3 9 0"/></svg>Tides</a>
+ <a href="#more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a>
+</nav>
+<main>
 
-<h2>The week at a glance</h2>
-<p class="sm">Big number is fishability out of 10. Top edge: green go, amber rough, red stay in. Tap a day.</p>
-<div class="week" id="week"></div>
-<p class="sm">For a 28 ft boat with wind of 12 knots or less: <b>Go</b> up to 5 ft waves, <b>Rough</b> up to 7.5 ft, <b>Stay in</b> above that. Stronger wind or storms lower the rating. “Maybe” means low confidence in the forecast. Warnings such as Advisory do not change the score, so read them too. These ratings are for open water. <b>Protected side</b> is the estimated wave height west of the island, where the land blocks an easterly wind. It says “none” when the wind is not easterly all day.</p>
+<section class="view on" data-view-of="now" aria-label="Today"><div class="in">
+ <details class="alert" id="headline" hidden></details>
+ <details class="alert" id="mooring" hidden></details>
+ <div class="alert" id="stale" hidden></div>
+ <section class="panel day" id="day" aria-live="polite"></section>
+ <h2 id="nowhead">Right now</h2>
+ <div class="helm" id="helm" hidden></div>
+ <h2 id="tilehead">The day in detail</h2>
+ <div class="tiles" id="tiles"></div>
+ <details class="panel"><summary>Try your boat and a newer forecast</summary>
+  <p><label>Boat length <select id="boat"><option value="23">23 ft</option><option value="28" selected>28 ft</option><option value="31">31 ft</option><option value="42">42 ft</option></select></label></p>
+  <label for="wind">Wind <b id="wv"></b> knots</label><input type="range" id="wind" min="0" max="35">
+  <label for="seas">Seas <b id="sv"></b> ft</label><input type="range" id="seas" min="1" max="14" step="0.5">
+  <p><button class="btn" id="reset">Reset to this page's forecast</button></p>
+ </details>
+ <details class="panel"><summary>How to read the ratings</summary>
+  <p>The big number is fishability out of 10. Green is go, amber rough, red stay in.</p>
+  <p>For a 28 ft boat with wind of 12 knots or less: <b>Go</b> up to 5 ft waves, <b>Rough</b> up to 7.5 ft, <b>Stay in</b> above that. Stronger wind or storms lower the rating. “Maybe” means low confidence in the forecast. Warnings such as Advisory do not change the score, so read them too.</p>
+  <p>These ratings are for open water. <b>Protected side</b> is the estimated wave height west of the island, where the land blocks an easterly wind. It says “none” when the wind is not easterly all day.</p>
+ </details>
+ <p class="sm" id="stamp"></p>
+</div></section>
 
-<div class="two">
- <section class="panel" id="day" aria-live="polite"></section>
- <section class="panel">
-  <h3 id="maphead">Wind over the Cape</h3>
-  <p class="maplab">Show on the map</p>
-  <div class="btns seg"><button type="button" class="btn" data-base="sat">Satellite</button><button type="button" class="btn" data-base="chart">Chart</button><button type="button" class="btn" data-base="temp" hidden>Water temp</button><button type="button" class="btn" id="zonebtn" hidden>Fishing zones</button><button type="button" class="btn" id="leebtn">Fishable water</button></div>
-  <div id="fishbar" hidden><p class="btns"><label>Wind <select id="trydeg"><option value="">Day's forecast</option></select></label><label id="trykt" hidden>at <select id="tryspeed"></select></label></p>
-  <p class="fishkey"><i style="--k:#2ecc7a"></i>Likely fishable <i style="--k:#ffaa28"></i>Rough, maybe <i style="--k:#ff3e32"></i>Probably not</p><p class="sm" id="fishkey"></p>
-  <p class="adv" id="fishrisk">Estimates only. Use at your own risk. The decision to go or stay in is always the captain's.</p></div>
-  <svg id="map" role="img" aria-label="Map of north Long Island around Cape Santa Maria with wind arrows"></svg>
-  <div class="mapmove"><div role="group" aria-label="Zoom"><span class="maplab">Zoom</span><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button></div>
-   <div role="group" aria-label="Move the map to"><span class="maplab">Move to</span><button type="button" data-view="north">North end</button><button type="button" data-view="wide">Wider area</button><button type="button" data-view="off">Offshore</button><button type="button" data-view="temp" hidden>North and west</button></div></div>
-  <div id="sst" class="sst" hidden><p class="status"></p><div class="key"><div class="ramp"></div><div class="ends sm"><span></span><span></span><span></span></div><p class="spot" aria-live="polite"></p></div></div>
-  <p class="sm" id="mapnote"></p>
- </section>
-</div>
-<div class="tiles" id="tiles"></div>
-
-<section id="zonebox" hidden>
-<h2 id="where-to-fish">Where to fish</h2>
-<div id="zonehead"></div>
-<div class="cols" id="zonelist"></div>
-<p class="sm" id="zonefoot"></p>
+<section class="view ocean" data-view-of="ocean" aria-label="Map" id="mapbox">
+ <svg id="map" role="application" tabindex="0" aria-label="Map of the water around Cape Santa Maria. Arrow keys move it, plus and minus zoom, Enter reads the center."></svg>
+ <canvas id="flow" aria-hidden="true"></canvas>
+ <div class="layers" id="layers" role="group" aria-label="Show on the map">
+  <button type="button" data-layer="fish">Fishable water</button><button type="button" data-layer="sst" hidden>Surface temp</button><button type="button" data-layer="cur" hidden>Currents</button><button type="button" data-layer="ssh" hidden>Sea height</button><button type="button" data-layer="deep" hidden>Deep temp</button><button type="button" data-layer="struct" hidden>Structure</button>
+ </div>
+ <div class="fabs">
+  <button type="button" id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button type="button" id="zhome" aria-label="Back to the starting view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button>
+  <button type="button" id="zonebtn" aria-label="Fishing zones" hidden><svg viewBox="0 0 24 24"><path d="M3 12c4-6 10-6 14-1l4-3v8l-4-3c-4 5-10 5-14-1z"/><path d="M7.5 11.5v.01"/></svg></button>
+  <button type="button" id="basebtn" aria-label="Satellite picture"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
+ </div>
+ <div class="dock" id="dock">
+  <div id="probe" aria-live="polite" hidden></div>
+  <div id="mapcard">
+   <div class="hd"><b id="maphead"></b><button type="button" id="aboutmap" aria-label="About this map">About</button></div>
+   <div id="fishbar" hidden>
+    <p class="fishkey"><span><i style="--k:#2ecc7a"></i>Likely fishable</span><span><i style="--k:#ffaa28"></i>Rough, maybe</span><span><i style="--k:#ff3e32"></i>Probably not</span></p>
+    <p><label>Wind <select id="trydeg"><option value="">Day's forecast</option></select></label> <label id="trykt" hidden>at <select id="tryspeed"></select></label></p>
+    <p class="sm" id="fishkey"></p>
+    <p class="adv" id="fishrisk">Estimates only. Use at your own risk. The decision to go or stay in is always the captain's.</p>
+   </div>
+   <div id="oceanbar" hidden>
+    <div class="deep" id="deeppick" role="group" aria-label="Depth" hidden></div>
+    <div class="ramp"></div><div class="ends"><span></span><span></span><span></span></div>
+    <div class="times" id="times" hidden><button type="button" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></button><input type="range" id="when" min="0" step="1" aria-label="Time"><output id="whenout" for="when"></output></div>
+    <p class="sm" id="oceanstatus" aria-live="polite"></p>
+   </div>
+  </div>
+ </div>
+ <dialog id="aboutbox" aria-labelledby="abouthead"><h2 id="abouthead">About this map</h2><p id="mapnote"></p><form method="dialog"><button class="btn">Close</button></form></dialog>
 </section>
 
-<h2 id="best-times">Best times to fish</h2>
-<p id="besthead"></p>
-<div class="cols" id="best"></div>
-<div class="panel" style="margin-top:12px">
- <p><b>Bite through the day</b> <span class="sm">from moon periods, tide movement and light. Green prime, aqua good, grey slow. Faded bars are night.</span></p>
- <div class="scroll"><svg id="bars" viewBox="0 0 720 134" style="min-width:600px" role="img" aria-label="Bite index every half hour"></svg></div>
-</div>
-<div class="panel scroll" style="margin-top:12px"><table id="periods"></table></div>
-<div class="panel scroll" style="margin-top:12px"><table id="astro"></table></div>
+<section class="view" data-view-of="fishing" aria-label="Fish"><div class="in">
+ <nav class="pick" aria-label="Fishing"><a href="#fishing/where">Where</a><a href="#fishing/when">When</a><a href="#fishing/season">In season</a></nav>
+ <div class="sub" data-sub="where">
+  <div id="zonebox" hidden><h2>Where to fish</h2><div id="zonehead"></div><div class="cols" id="zonelist"></div><p class="sm" id="zonefoot"></p></div>
+  <h2>Good to know off the Cape</h2>
+  <div class="cols">
+   <div class="panel"><h3>Reef fingers north of the Cape</h3><p>Shallow fingers reach north into very deep Exuma Sound water, and current rips form over them. Wahoo, tuna, dolphin and marlin are reported there.</p></div>
+   <div class="panel"><h3>Deep water is close</h3><p>By the GEBCO seafloor grid, 100 m of water starts about 1.7 nautical miles off the north tip, 1,000 m about 4 miles and 1,000 fathoms about 5.5 miles. From the cut, add about 1.5 miles.</p></div>
+   <div class="panel"><h3>East or southeast wind</h3><p>Water tucked in on the west side of the island is usually about half as rough as the Atlantic side. A northeast wind sends swell round the tip, so the best shelter shrinks to the water close to shore. Open Fishable water on the map, and pick a wind to compare.</p></div>
+  </div>
+ </div>
+ <div class="sub" data-sub="when">
+  <h2>Best times to fish</h2>
+  <p id="besthead"></p>
+  <div class="cols" id="best"></div>
+  <div class="panel">
+   <p><b>Bite through the day</b> <span class="sm">from moon periods, tide movement and light. Green prime, aqua good, grey slow. Faded bars are night.</span></p>
+   <div class="scroll"><svg id="bars" viewBox="0 0 720 134" style="min-width:600px" role="img" aria-label="Bite index every half hour"></svg></div>
+  </div>
+  <div class="panel scroll"><table id="periods"></table></div>
+  <div class="panel scroll"><table id="astro"></table></div>
+ </div>
+ <div class="sub" data-sub="season">
+  <h2>What's in season</h2>
+  <p><label>Month <select id="month"></select></label></p>
+  <div class="panel scroll"><table id="fish"></table></div>
+  <p class="sm">Wahoo, yellowfin and marlin months follow Marlin magazine's report from mid Long Island. Other species are general Bahamas patterns. These are seasons, not catch reports.</p>
+ </div>
+</div></section>
 
-<h2 id="the-cut">The cut behind the resort</h2>
-<div class="panel">
- <p>Low water is bad. A rising tide from mid to high is best.</p>
- <div class="scroll"><svg id="cutbar" viewBox="0 0 720 98" style="min-width:600px" role="img" aria-label="When the cut has enough water, through the day"></svg></div>
- <p class="sm">Green good, amber use care, red avoid. Dark ends are night.</p>
- <div id="cutplan"></div>
- <h3 style="margin-top:16px">Route from the boat launch</h3>
- <svg id="routemap" style="max-width:600px;border:1px solid var(--line)" role="img" aria-label="Route from the boat launch across the bay to the cut"></svg>
- <p class="sm">About 1.2 nautical miles (2.2 km). From the launch the route heads northwest and west across the bay, then turns south past the cut. Drawn by hand and not surveyed, so read the water. Not for navigation.</p>
- <p class="sm">Times come from the Stella Maris tide table. Water in the cut may run later than that, and swell or wind can change it, so check it by eye.</p>
-</div>
+<section class="view" data-view-of="tides" aria-label="Tides"><div class="in">
+ <nav class="pick" aria-label="Tides"><a href="#tides/cut">The cut</a><a href="#tides/clock">Tide clock</a><a href="#tides/hours">Hour by hour</a></nav>
+ <div class="sub" data-sub="cut">
+  <h2>The cut behind the resort</h2>
+  <div class="panel">
+   <p>Low water is bad. A rising tide from mid to high is best.</p>
+   <div class="scroll"><svg id="cutbar" viewBox="0 0 720 98" style="min-width:600px" role="img" aria-label="When the cut has enough water, through the day"></svg></div>
+   <p class="sm">Green good, amber use care, red avoid. Dark ends are night.</p>
+   <div id="cutplan"></div>
+   <p class="sm">Times come from the Stella Maris tide table. Water in the cut may run later than that, and swell or wind can change it, so check it by eye.</p>
+  </div>
+  <div class="panel">
+   <h3>Route from the boat launch</h3>
+   <svg id="routemap" style="max-width:600px" role="img" aria-label="Route from the boat launch across the bay to the cut"></svg>
+   <p class="sm">About 1.2 nautical miles (2.2 km). From the launch the route heads northwest and west across the bay, then turns south past the cut. Drawn by hand and not surveyed, so read the water. Not for navigation.</p>
+  </div>
+ </div>
+ <div class="sub" data-sub="clock">
+  <h2>Tide and bite clock</h2>
+  <div class="panel">
+   <p id="readout"></p>
+   <div class="scroll"><svg id="clock" viewBox="0 0 720 250" style="min-width:600px" role="img" aria-label="Tide height through the day with bite windows"></svg></div>
+   <p id="tides"></p><p id="bites"></p>
+   <p class="sm">Tap or drag across the chart to read any time. Gold bands are major bite periods (moon overhead or underfoot), pale bands minor (moonrise or moonset). Grey is night.</p>
+   <p class="sm">Tides are for Stella Maris, about 8 miles from the Cape. December times are from tides4fishing; January times are NOAA predictions for Clarence Harbor moved 34 minutes earlier, and January tide strength (coefficient) figures are estimates made from the tide range. Not for navigation.</p>
+  </div>
+ </div>
+ <div class="sub" data-sub="hours">
+  <h2>Hour by hour</h2>
+  <div class="panel"><div class="scroll"><table id="hourly"></table></div><p class="sm" id="hourlynote"></p></div>
+ </div>
+</div></section>
 
-<h2>Tide and bite clock</h2>
-<div class="panel">
- <p id="readout"></p>
- <div class="scroll"><svg id="clock" viewBox="0 0 720 250" style="min-width:600px" role="img" aria-label="Tide height through the day with bite windows"></svg></div>
- <p id="tides"></p><p id="bites"></p>
- <p class="sm">Gold bands are major bite periods (moon overhead or underfoot), pale bands minor (moonrise or moonset). Grey is night. Tap or drag across the chart to read any time. Tides are for Stella Maris, about 8 miles from the Cape. December times are from tides4fishing; January times are NOAA predictions for Clarence Harbor moved 34 minutes earlier, and January tide strength (coefficient) figures are estimates made from the tide range. Not for navigation.</p>
-</div>
-
-<h2 id="hours">Hour by hour</h2>
-<div class="panel"><div class="scroll"><table id="hourly"></table></div><p class="sm" id="hourlynote"></p></div>
-
-<h2 id="full-report">Full report for the day</h2>
-<div class="panel report" id="report"></div>
-
-<h2 id="month-ahead">Plan the next 30 days</h2>
-<p class="sm">Tide, moon and cut times only. Wind and sea forecasts reach about a week.</p>
-<div class="panel scroll tall"><table id="planner"></table></div>
-
-<h2>What each source says, and how sure to be</h2>
-<div class="panel">
- <p id="conf"></p>
- <div class="scroll"><table id="src"></table></div>
-</div>
-
-<h2>Check it against a newer forecast</h2>
-<div class="panel">
- <p><label>Boat length <select id="boat"><option value="23">23 ft</option><option value="28" selected>28 ft</option><option value="31">31 ft</option><option value="42">42 ft</option></select></label></p>
- <label for="wind">Wind <b id="wv"></b> knots</label><input type="range" id="wind" min="0" max="35">
- <label for="seas">Seas <b id="sv"></b> ft</label><input type="range" id="seas" min="1" max="14" step="0.5">
- <p><button class="btn" id="reset">Reset to this page's forecast</button></p>
-</div>
-
-<h2>Where to look off the Cape</h2>
-<div class="cols">
- <div class="panel"><h3>Reef fingers north of the Cape</h3><p>Shallow fingers reach north into very deep Exuma Sound water, and current rips form over them. Wahoo, tuna, dolphin and marlin are reported there.</p></div>
- <div class="panel"><h3>Deep water is close</h3><p>By the GEBCO seafloor grid, 100 m of water starts about 1.7 nautical miles off the north tip, 1,000 m about 4 miles and 1,000 fathoms about 5.5 miles. From the cut, add about 1.5 miles. Tap Offshore on the map to see the drop.</p></div>
- <div class="panel"><h3>East or southeast wind</h3><p>Water tucked in on the west side of the island is usually about half as rough as the Atlantic side. A northeast wind sends swell round the tip, so the best shelter shrinks to the water close to shore. Tap Fishable water on the map, and pick a wind to compare.</p></div>
-</div>
-
-<h2>What's in season</h2>
-<p><label>Month <select id="month"></select></label></p>
-<div class="panel scroll"><table id="fish"></table></div>
-<p class="sm">Wahoo, yellowfin and marlin months follow Marlin magazine's report from mid Long Island. Other species are general Bahamas patterns. These are seasons, not catch reports.</p>
-
-<h2>Fronts and weather ahead</h2>
-<div class="cols" id="outlook"></div>
-
-<h2>Rules and safety</h2>
-<div class="panel"><ul>
+<section class="view" data-view-of="more" aria-label="More"><div class="in">
+ <div class="sub" data-sub="menu">
+  <div class="menu">
+   <a href="#more/report"><span><b>Full report</b><small>Everything for the chosen day</small></span></a>
+   <a href="#more/ahead"><span><b>Fronts and weather ahead</b><small>What is coming this week</small></span></a>
+   <a href="#more/month"><span><b>Next 30 days</b><small>Tide, moon and cut times</small></span></a>
+   <a href="#more/compare"><span><b>Compare the forecasts</b><small>What each source says, and how sure to be</small></span></a>
+  </div>
+  <div class="menu">
+   <a href="#more/rules"><span><b>Rules and safety</b></span></a>
+   <a href="#more/scores"><span><b>How the scores work</b></span></a>
+   <a href="#more/sources"><span><b>Sources</b></span></a>
+  </div>
+  <div class="panel set"><b>Display</b><button type="button" class="btn" id="mode">Light mode</button></div>
+ </div>
+ <div class="sub" data-sub="report"><a class="back" href="#more">‹ More</a><h2>Full report for the day</h2><div class="panel report" id="report"></div></div>
+ <div class="sub" data-sub="ahead"><a class="back" href="#more">‹ More</a><h2>Fronts and weather ahead</h2><div class="cols" id="outlook"></div></div>
+ <div class="sub" data-sub="month"><a class="back" href="#more">‹ More</a><h2>Plan the next 30 days</h2><p class="sm">Tide, moon and cut times only. Wind and sea forecasts reach about a week.</p><div class="panel scroll"><table id="planner"></table></div></div>
+ <div class="sub" data-sub="compare"><a class="back" href="#more">‹ More</a><h2>What each source says, and how sure to be</h2><div class="panel"><p id="conf"></p><div class="scroll"><table id="src"></table></div></div></div>
+ <div class="sub" data-sub="rules"><a class="back" href="#more">‹ More</a><h2>Rules and safety</h2><div class="panel"><ul>
 <li>Visiting boats need a Bahamas sport fishing permit.</li>
 <li>Per boat, not per person: 18 fish combined of dolphin, wahoo, kingfish and tuna.</li>
 <li>Release marlin, sailfish and swordfish unharmed unless fishing an approved tournament.</li>
 <li>No more than six rods without a special permit.</li>
 <li>Carry VHF, EPIRB and life jackets, and leave a float plan.</li>
-</ul><p class="sm">From <a href="https://www.bahamas.com/plan-your-trip/fishing/fishing-faq" target="_blank" rel="noopener">bahamas.com fishing FAQ</a>. Confirm current rules before your trip.</p></div>
-
-<h2>Sources</h2>
-<div class="panel"><ul id="sources"></ul></div>
-
-<h2>How the scores work</h2>
-<div class="panel">
+</ul><p class="sm">From <a href="https://www.bahamas.com/plan-your-trip/fishing/fishing-faq" target="_blank" rel="noopener">bahamas.com fishing FAQ</a>. Confirm current rules before your trip.</p></div></div>
+ <div class="sub" data-sub="sources"><a class="back" href="#more">‹ More</a><h2>Sources</h2><div class="panel"><ul id="sources"></ul></div></div>
+ <div class="sub" data-sub="scores"><a class="back" href="#more">‹ More</a><h2>How the scores work</h2><div class="panel">
 <p><b>Confidence</b> reflects how far ahead the day is and how well the sources agree. Where they differ, the page leans toward the official and rougher figure.</p>
 <p><b>Boating</b> starts at 10 and drops for seas over 2.5 ft, wind over 12 knots and thunderstorms. Smaller boats lose more. 7 or higher is go, 4.5 to 7 is rough, below that stay in.</p>
 <p><b>Bite</b> weighs tide strength, how near the full or new moon is, whether a moon period lands at dawn or dusk, and the front.</p>
 <p><b>Fishability</b> is 60% boating and 40% bite. When boating says stay in, it can be no higher than the boating score.</p>
-<p><b>Fishable water</b> on the map, and the protected side height, are calculated, not measured at the Cape. It adds the swell and wind waves that get past the island, from the shape of the land and the wind and wave directions, to the new chop the wind builds on the open water behind it. It was tuned to six wave buoys behind islands in Hawaii, Puerto Rico and Saipan, each compared with a buoy on the open side in easterly wind. When each island was predicted from the others, about 6 to 9 heights in 10 were within 1 ft, depending on the buoy. Southwest of the Cape it comes to about half the open water height in an east or southeast wind, and about two thirds when wind and swell are both northeast. Each day uses its roughest direction between 6 am and 6 pm. Colors use the boating score: green is go, amber rough and red stay in, for the boat length chosen above. Everything is red under a gale warning. In a wind that is not easterly, only Long Island counts as shelter and the open side keeps the forecast height; that part has not been checked against buoys. The wind picker assumes wind and waves from one direction and the usual open sea height for that wind speed.</p>
+<p><b>Fishable water</b> on the map, and the protected side height, are calculated, not measured at the Cape. It adds the swell and wind waves that get past the island, from the shape of the land and the wind and wave directions, to the new chop the wind builds on the open water behind it. It was tuned to six wave buoys behind islands in Hawaii, Puerto Rico and Saipan, each compared with a buoy on the open side in easterly wind. When each island was predicted from the others, about 6 to 9 heights in 10 were within 1 ft, depending on the buoy. Southwest of the Cape it comes to about half the open water height in an east or southeast wind, and about two thirds when wind and swell are both northeast. Each day uses its roughest direction between 6 am and 6 pm. Colors use the boating score: green is go, amber rough and red stay in, for the boat length chosen on the Today screen. Everything is red under a gale warning. In a wind that is not easterly, only Long Island counts as shelter and the open side keeps the forecast height; that part has not been checked against buoys. The wind picker assumes wind and waves from one direction and the usual open sea height for that wind speed.</p>
 <p class="sm">These are planning guides made for this page, not an official index. Moon-based bite theory is not proven.</p>
-</div>
+</div></div>
+</div></section>
+</main>
 </div>
 
 <!--
@@ -296,6 +389,7 @@ Moon, sun, moon phase and all scores are calculated by the page. So are the fish
   they read deg, dir, tag, the bm, noaa and wf wind text, and hours. If any source has wind from SW, W or NW on a day, say so in dir or that
   source's wind text, so the mooring warning shows. Do not write "west" there for anything else.
 The map's places and the route were set by the owner and live in the page script. Leave them alone. Keep the at-your-own-risk line (fishrisk) in view whenever the fishable water shading is on. Never list GPS points for the route: the owner had them removed as inaccurate for the cut.
+The page is an app with tabs, so most sections are hidden until their tab is open. The check before publishing still works: #week, #day, #cutplan, #hourly and #report are always filled in.
 sat_near.jpg and sat_wide.jpg are published beside this page (the map pictures). Leave them; they are not needed for the local check.
 -->
 <script type="application/json" id="data">
@@ -383,7 +477,7 @@ function why(date,x){const ev=events(date),p=periods(date),r=[],over=(c,half)=>c
  return r.join(", ")}
 const COMP="N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" "),compass=d=>COMP[Math.round(d/22.5)%16];
 const hoursFor=date=>(DATA.hours||{})[date]||[];
-let i=0,w,s,hour=null;
+let i=0,w,s,hour=null,tab="now";
 const now=local(Date.now()),today=new Date(now).toISOString().slice(0,10);
 function boatScore(d,wind,seas){const eff=seas*Math.pow(31/$("boat").value,.6);return clamp(10-Math.max(0,eff-2.5)-Math.max(0,wind-12)*.3-(d.storm?1:0))}
 function biteScore(d){const c=DATA.tides[d.date]?.c,tide=c==null?1:Math.max(0,Math.min(2,(c-50)/45*2)),ev=events(d.date);
@@ -439,15 +533,17 @@ function lee(k){const d=D[k],pairs=dayPairs(d);if(!pairs||!pairs.every(p=>easter
  const ft=sum/c;return {ft,...leeCall(d,kt,ft)}}
 function leeCall(d,wind,ft){const b=galeDay(d)?0:boatScore(d,wind,ft);return b>=7?{word:"Likely fishable",col:"var(--go)",n:0}:b>=4.5?{word:"Rough, maybe fishable",col:"var(--rough)",n:1}:{word:"Probably not fishable",col:"var(--stop)",n:2}}
 
-function week(){$("week").innerHTML=D.map((d,k)=>{const r=scores(k),l=lee(k);return `<button type="button" style="--c:${r.g[1]}" aria-pressed="${k===i}" data-k="${k}"><span>${say(d.date,{weekday:"short"})} ${+d.date.slice(8)}</span><span class="n">${r.fish.toFixed(1)}</span><span><b>${r.g[0]}</b></span><span class="lab">Open water</span><span class="ht">${esc(k===i?s:d.ft)} ft</span><span class="lab">Protected side</span><span class="ht"${l?` style="color:${l.col}">${l.ft.toFixed(1)} ft`:">none"}</span><span class="sm">${["Low","Med","High"][d.conf-1]} conf.</span><span class="tag">${[esc(d.tag),westDay(d)&&"West wind"].filter(Boolean).join("<br>")||"&nbsp;"}</span></button>`}).join("")}
-
-function leeLine(){const l=lee(i);return l?`<p><b style="color:${l.col}">Protected side: ${l.word.toLowerCase()}.</b> About ${l.ft.toFixed(1)} ft waves west of the island, southwest of the Cape, against ${esc(s)} ft in open water. An estimate; see the map.</p>`:""}
-function dayPanel(){const d=D[i],r=scores(i);
+function week(){$("week").innerHTML=D.map((d,k)=>{const r=scores(k),name=say(d.date,{weekday:"short"})+" "+(+d.date.slice(8)),tag=[esc(d.tag),westDay(d)&&"West wind"].filter(Boolean);return `<button type="button" style="--c:${r.g[1]}" aria-pressed="${k===i}" data-k="${k}"><span>${name}</span><span class="n">${r.fish.toFixed(1)}</span><b>${r.g[0]}</b><span class="ht">${esc(k===i?s:d.ft)} ft</span>${tag.length?`<span class="tag">${tag.join("<br>")}</span>`:""}</button>`}).join("")}
+function gauge(v,col){const r=44,c=2*Math.PI*r*.75;return `<svg class="gauge" viewBox="0 0 104 104" role="img" aria-label="Fishability ${v.toFixed(1)} out of 10"><g fill="none" stroke-width="9" stroke-linecap="round" transform="rotate(135 52 52)"><circle cx="52" cy="52" r="${r}" stroke="var(--shoal)" stroke-dasharray="${c} 999"/>${v>=.1?`<circle cx="52" cy="52" r="${r}" stroke="${col}" stroke-dasharray="${c*v/10} 999"/>`:""}</g><text x="52" y="60" text-anchor="middle" style="font-size:29px;font-weight:700">${v.toFixed(1)}</text><text x="52" y="94" text-anchor="middle" style="font-size:12px;fill:var(--mute)">out of 10</text></svg>`}
+function dayPanel(){const d=D[i],r=scores(i),l=lee(i);
  const line=r.boat>=7?"Comfortable enough to run offshore. Watch the sky and keep your radio on.":r.boat>=4.5?"Fishable for an experienced crew in a seaworthy boat. Fish early, stay near home and expect spray.":"Too rough or risky offshore for this boat. Rig leaders and wait.";
  const meter=(l,v)=>`<div class="meter"><span>${l}</span><i><b style="width:${v*10}%"></b></i><strong>${v.toFixed(1)}</strong></div>`;
- const top=bestWindows(d.date)[0],win=top?`${range([top.s,top.e])} (${grade(top.v).toLowerCase()}).`:"No strong window in daylight.";
+ const top=bestWindows(d.date)[0],win=top?`${range([top.s,top.e])} (${grade(top.v).toLowerCase()})`:"no strong window in daylight";
  $("day").style.setProperty("--c",r.g[1]);
- $("day").innerHTML=`<h3>${say(d.date,{weekday:"long",month:"long",day:"numeric"})}</h3><div class="verdict">${r.g[0]}</div>${d.adv?`<p class="adv">${esc(d.adv)}</p>`:""}<p>${line}</p>${leeLine()}${meter("Fishability",r.fish)}${meter("Boating",r.boat)}${meter("Bite",r.bite)}<p><span class="pips">${[1,2,3].map(n=>`<i class="${n<=d.conf?"on":""}"></i>`).join("")}</span><b>${CONF[d.conf-1]} forecast confidence</b></p><p><b>Best window:</b> ${r.boat<4.5?"None offshore today.":win}</p>`}
+ $("day").innerHTML=`<div><div class="top">${gauge(r.fish,r.g[1])}<div><h3>${say(d.date,{weekday:"long",month:"long",day:"numeric"})}</h3><div class="verdict">${r.g[0]}</div><span class="sm">${CONF[d.conf-1]} confidence</span></div></div>${d.adv?`<p class="adv">${esc(d.adv)}</p>`:""}<p>${line}</p></div>
+<div><div class="trio"><div><span>Open water</span><strong>${esc(s)} ft</strong><small>${d.per?"every "+esc(d.per):"waves"}</small></div><div><span>Wind</span><strong>${esc(w)} kt</strong><small>${esc(d.dir)}</small></div><div><span>Protected side</span><strong${l?` style="color:${l.col}"`:""}>${l?l.ft.toFixed(1)+" ft":"None"}</strong><small>${l?l.word+", an estimate":"wind not easterly all day"}</small></div></div>
+${meter("Boating",r.boat)}${meter("Bite",r.bite)}<p><b>Best window:</b> ${r.boat<4.5?"none offshore, too rough":win}</p>
+<div class="acts"><a class="btn main" href="#ocean">See it on the map</a><a class="btn" href="#fishing/when">Bite times</a></div></div>`}
 
 const rings={land:[],water:[],road:[],street:[],wet:[],beach:[],chan:[],pier:[],run:[]};
 const unpack=(seg,f)=>{let x=0,y=0;return seg.slice(1).split(";").map(q=>{const [dx,dy]=q.split(" ").map(Number);x+=dx;y+=dy;return [x/f,y/f]})};
@@ -472,9 +568,11 @@ function satLayer(id){let defs="",img="";["wide","near"].forEach(k=>{const b=box
 function chartLayer(u){return `<path d="${P.land}" fill="var(--ml)" stroke="var(--mc)" stroke-width="${u}"/><path d="${P.wet}" fill="var(--mc)" opacity=".28"/><path d="${P.beach}" fill="var(--my)" opacity=".75"/><path d="${P.water}" fill="var(--mw)" stroke="var(--mc)" stroke-width="${.6*u}"/><path d="${P.chan}" fill="none" stroke="var(--mw)" stroke-width="${3*u}"/><path d="${P.pier}${P.run}" fill="none" stroke="var(--mr)" stroke-width="${3*u}"/><path d="${P.street}" fill="none" stroke="var(--mr)" stroke-width="${1.3*u}" stroke-linecap="round"/><path d="${P.road}" fill="none" stroke="var(--my2)" stroke-width="${4*u}" stroke-linecap="round"/><path d="${P.road}" fill="none" stroke="var(--my)" stroke-width="${2.2*u}" stroke-linecap="round"/>`}
 const coastLine=u=>`<path d="${P.land}${P.water}" fill="none" stroke="#eaffff" stroke-width="${.7*u}" opacity=".32"/>`;
 const NAMED=["north","northeast","east","southeast","south","southwest","west","northwest"];
-let base="sat";try{if(localStorage.getItem("cs-base")==="chart")base="chart"}catch(e){}   // always open on fishable water, never on water temperature
-const VIEWS={north:[640,2150,720],wide:[720,2010,1500],off:[320,2540,3700],fish:[450,2080,4400],temp:[-1900,4700,12500]};
-let view={X:640,Y:2150,W:720},viewName="north";
+let base="sat";try{if(localStorage.getItem("cs-base")==="chart")base="chart"}catch(e){}
+let layer="fish";   // what the map shows: fish, "" for wind alone, or one of the layers in ocean.js. Always opens on fishable water
+/* views: center, and the width in map units that must be visible */
+const VIEWS={fish:[450,2080,4400],water:[-700,3900,8200]};
+let view={X:VIEWS.fish[0],Y:VIEWS.fish[1],W:VIEWS.fish[2]};
 /* [X, Y, label, kind, widest view that shows it, side]. The launch and resort were placed by the page owner; the other names are from OpenStreetMap. */
 const PINS=[[785.3,2076.6,"Boat launch","launch",800,1],[688.3,2049.2,"Cape Santa Maria Beach Resort","pin",800,1],
 [758,2148,"Seymours","town",1800,1],[563,2099,"St. Peters Point","cape",800,-1],[756,1998,"Cape airstrip","town",800,1],[990,1767,"Stella Maris marina","pin",9e9,1],
@@ -493,13 +591,13 @@ function routeMap(){const W=180,H=126,x0=sx(720)-W/2,y0=sy(2102)-H/2,u=W/400,hal
  const e=ROUTE[ROUTE.length-1];o+=`<text x="${sx(e[0])-7*u}" y="${sy(e[1])+9*u}" text-anchor="end" style="${halo};font-size:${12*u}px">End</text>`;
  o+=`<text x="${x0+W-5*u}" y="${y0+H-5*u}" text-anchor="end" style="${halo};font-size:${8.5*u}px">${sat?"Sentinel-2 cloudless by EOX":"© OpenStreetMap"}</text>`;
  const svg=$("routemap");svg.classList.toggle("sat",sat);svg.setAttribute("viewBox",`${x0} ${y0} ${W} ${H}`);svg.innerHTML=o;}
-function initMap(){$("map").innerHTML=`<rect id="mbg"/><g id="msat">${satLayer("m")}</g><g id="msst"></g><g id="mover"></g>`}
+function initMap(){$("map").innerHTML=`<rect id="mbg"/><g id="msat">${satLayer("m")}</g><g id="mocean"></g><g id="mover"></g>`}
 /* fishable water on the map: a small picture, green, amber and red, with the land cut out. The picker swaps the day's forecast for another wind */
-let leeOn=true,trial=null,fishPic={};const LF=4;
+let trial=null,fishPic={};const LF=4;
 const TYPICAL=[[0,1],[8,2],[13,3.5],[19,6],[24,9.5],[30,13],[37,18]];   // knots, usual open sea height in feet (Beaufort scale)
 const typical=kt=>{const k=TYPICAL.findIndex(p=>p[0]>=kt),[a,b]=[TYPICAL[Math.max(0,k-1)],TYPICAL[k]];return kt<=0?a[1]:a[1]+(b[1]-a[1])*(kt-a[0])/(b[0]-a[0])};
 const mapWind=()=>trial?{deg:trial.deg,kt:trial.kt,ft:Math.round(typical(trial.kt)*2)/2,pairs:[[trial.deg,trial.deg]],day:{tag:null,storm:false}}:{deg:D[i].deg,kt:w,ft:s,pairs:dayPairs(D[i]),day:D[i]};
-function fishLayer(u,x0,y0,W,H,halo){const m=mapWind();if(!leeOn||!m.pairs)return null;
+function fishLayer(u,x0,y0,W,H,halo,Z){const m=mapWind();if(!m.pairs)return null;
  const v=heights(m.pairs,m.ft,m.kt),fr=(SEA.rows-1)*LF+1,fc=(SEA.cols-1)*LF+1,st=SEA.step/LF,X0=(SEA.w+75.4)*1e4,Y0=(SEA.s-23.45)*1e4;
  const at=(r,q)=>{const j=Math.min(SEA.rows-2,r/LF|0),k=Math.min(SEA.cols-2,q/LF|0),f=r/LF-j,g=q/LF-k,a=j*SEA.cols+k;return (v[a]*(1-g)+v[a+1]*g)*(1-f)+(v[a+SEA.cols]*(1-g)+v[a+SEA.cols+1]*g)*f};
  const key=JSON.stringify([m.pairs,m.ft,m.kt,$("boat").value,m.day.tag,m.day.storm]);
@@ -510,47 +608,66 @@ function fishLayer(u,x0,y0,W,H,halo){const m=mapWind();if(!leeOn||!m.pairs)retur
   b.globalCompositeOperation="destination-out";b.setTransform(k/KX,0,0,k,-X0*k+1.5,-(TOP-Y0-(fr-1)*st*1e4)*k+1.5);b.fill(new Path2D(P.land));
   fishPic={key,url:big.toDataURL()}}
  const cell=st*1e4,fill=`<image href="${fishPic.url}" x="${sx(X0-cell/2)}" y="${sy(Y0+(fr-.5)*cell)}" width="${fc*cell*KX}" height="${fr*cell}" preserveAspectRatio="none" opacity=".5"/>`;
- const busy=(window.ZONES&&ZONES.spots?ZONES.spots():[]).concat(PINS.filter(p=>W<=p[4]).map(p=>[sx(p[0]),sy(p[1])]));
+ const busy=(window.ZONES&&ZONES.spots?ZONES.spots():[]).concat(PINS.filter(p=>Z<=p[4]).map(p=>[sx(p[0]),sy(p[1])]));
  let text="";for(const fy of [.09,.34,.6,.85])for(const fx of [.14,.38,.62,.86]){const px=x0+W*fx,py=y0+H*fy,X=px/KX,Y=TOP-py,q=Math.round((X-X0)/cell),r=Math.round((Y-Y0)/cell);
-  if(fy<.1&&fx>.8||q<0||r<0||q>=fc||r>=fr||rings.land.some(p=>inside(p,X,Y))||Y>1550&&Y<2150&&X>662&&X<1000||busy.some(p=>Math.abs(p[0]-px)<34*u&&Math.abs(p[1]-py)<20*u))continue;text+=`<text x="${px}" y="${py+4*u}" text-anchor="middle" style="${halo};font-size:${14*u}px;font-weight:800">${at(r,q).toFixed(1)} ft</text>`}
+  if(q<0||r<0||q>=fc||r>=fr||rings.land.some(p=>inside(p,X,Y))||Y>1550&&Y<2150&&X>662&&X<1000||busy.some(p=>Math.abs(p[0]-px)<34*u&&Math.abs(p[1]-py)<20*u))continue;text+=`<text x="${px}" y="${py+4*u}" text-anchor="middle" style="${halo};font-size:${14*u}px;font-weight:800">${at(r,q).toFixed(1)} ft</text>`}
  return {fill,text,m}}
-function map(){const d=D[i],W=view.W,H=W*.95,x0=sx(view.X)-W/2,y0=sy(view.Y)-H/2,u=W/400,sat=base==="sat",temp=base==="temp"&&!!window.SST;
- const svg=$("map");svg.classList.toggle("sat",sat||temp);svg.setAttribute("viewBox",`${x0} ${y0} ${W} ${H}`);
- const bg=$("mbg");bg.setAttribute("x",x0-50);bg.setAttribute("y",y0-50);bg.setAttribute("width",W+100);bg.setAttribute("height",H+100);bg.setAttribute("fill",sat?"#0a3850":temp?"var(--panel)":"var(--mw)");
+/* the part of the map screen that no panel covers, in CSS pixels from the top and bottom */
+function clear(){const h=$("mapbox").clientHeight,wide=innerWidth>=900,dock=wide?0:h-$("dock").offsetTop;return {top:58,foot:Math.min(dock+6,h*.6)}}
+function show(name){const px=$("mapbox").clientWidth,py=$("mapbox").clientHeight,v=VIEWS[name];if(!px)return;const c=clear(),free=Math.max(120,py-c.top-c.foot);
+ view={X:v[0],Y:v[1],W:Math.max(v[2],.95*v[2]*px/free)};if(name==="fish"){view.W=Math.min(view.W,7300);view.X=Math.min(v[0],(7400-view.W)/2/KX)}view.Y-=(c.foot-c.top)/2*view.W/px;}
+const WIDEST=17000,limit=()=>{view.W=Math.max(180,Math.min(WIDEST,view.W));view.X=Math.max(-13000,Math.min(8000,view.X));view.Y=Math.max(-3500,Math.min(15000,view.Y))};
+let due=0;const soon=()=>{if(!due)due=requestAnimationFrame(()=>{due=0;map()})};
+let probe=null;   // the tapped point, [X, Y]
+function map(){const PX=$("mapbox").clientWidth,PY=$("mapbox").clientHeight;if(!PX||!PY)return;
+ const water=window.OCEAN&&OCEAN.has(layer)?layer:"";$("fishbar").hidden=layer!=="fish";$("oceanbar").hidden=!water;$("days").hidden=tab==="more"||tab==="ocean"&&!!water;
+ $("probe").hidden=!probe;$("mapbox").classList.toggle("reading",!!probe);if(probe)probeCard();
+ limit();const d=D[i],W=view.W,u=W/PX,H=PY*u,Z=u*400,x0=sx(view.X)-W/2,y0=sy(view.Y)-H/2,sat=base==="sat"&&!water,c=clear(),foot=c.foot*u,head=c.top*u;
+ const svg=$("map");svg.classList.toggle("sat",sat||!!water);svg.setAttribute("viewBox",`${x0} ${y0} ${W} ${H}`);
+ const bg=$("mbg");bg.setAttribute("x",x0-50);bg.setAttribute("y",y0-50);bg.setAttribute("width",W+100);bg.setAttribute("height",H+100);bg.setAttribute("fill",sat?"#0a3850":water?"#4e5a5f":"var(--mw)");
  $("msat").style.display=sat?"":"none";
- const halo=`paint-order:stroke;stroke:var(--mh);stroke-width:${3.5*u}px;stroke-linejoin:round`,seen=(px,py)=>px>=x0&&px<=x0+W&&py>=y0&&py<=y0+H;
- const mw=mapWind(),lay=temp?null:fishLayer(u,x0,y0,W,H,halo);let o=(sat?coastLine(u):chartLayer(u))+(lay?lay.fill:"");
- if(W>500&&!temp)[["1","var(--d1)","100 m",.24,.36],["5","var(--d5)","500 m",.62,.1],["K","var(--dk)","1,000 m",.14,.7]].forEach(([k,col,t,fx,fy])=>{
-  o+=`<path d="${depthPath[k]}" fill="none" stroke="${col}" stroke-width="${1.6*u}" stroke-linejoin="round" opacity=".85"/>`;
-  let best=null,bd=Infinity;depths[k].forEach(l=>l.forEach(([X,Y])=>{const px=sx(X),py=sy(Y);if(px<x0+W*.09||px>x0+W*.88||py<y0+H*.06||py>y0+H*.9)return;const q=(px-x0-W*fx)**2+(py-y0-H*fy)**2;if(q<bd){bd=q;best=[px,py]}}));
+ const halo=`paint-order:stroke;stroke:var(--mh);stroke-width:${3.5*u}px;stroke-linejoin:round`,seen=(px,py)=>px>=x0&&px<=x0+W&&py>=y0+head&&py<=y0+H-foot;
+ const mw=mapWind(),lay=layer==="fish"?fishLayer(u,x0,y0+head,W,H-head-foot,halo,Z):null;let o=(sat?coastLine(u):Z>3500?`<path d="${P.land}" fill="var(--ml)" stroke="var(--mc)" stroke-width="${u}"/>`:chartLayer(u))+(lay?lay.fill:"");
+ if(Z>500&&water!=="struct"&&water!=="sst")[["1","var(--d1)","100 m",.24,.36],["5","var(--d5)","500 m",.62,.1],["K","var(--dk)","1,000 m",.14,.7]].forEach(([k,col,t,fx,fy])=>{
+  o+=`<path d="${depthPath[k]}" fill="none" stroke="${col}" stroke-width="${(water?1:1.6)*u}" stroke-linejoin="round" opacity="${water?.4:.85}"/>`;if(water)return;
+  let best=null,bd=Infinity;depths[k].forEach(l=>l.forEach(([X,Y])=>{const px=sx(X),py=sy(Y);if(px<x0+W*.09||px>x0+W*.84||!seen(px,py-9*u)||!seen(px,py+9*u))return;const q=(px-x0-W*fx)**2+(py-y0-head-(H-head-foot)*fy)**2;if(q<bd){bd=q;best=[px,py]}}));
   if(best)o+=`<text x="${best[0]}" y="${best[1]+4*u}" text-anchor="middle" style="${halo};font-size:${11*u}px;font-weight:700;fill:${col}">${t}</text>`});
- const len=(14+mw.kt*.7)*u,step=W/6;
- if(!temp)for(let n=0;n<6;n++)for(let m=0;m<6;m++){const px=x0+step*(n+.5),py=y0+H/6*(m+.5);if(onLand(px/KX,TOP-py))continue;
-  const shaft=`M0 ${len/2}V${-len/2}M${-3.5*u} ${-len/2+5*u}L0 ${-len/2}L${3.5*u} ${-len/2+5*u}`;
-  o+=`<g transform="translate(${px},${py}) rotate(${+mw.deg+180})" fill="none" stroke-linecap="round" opacity=".72"><path d="${shaft}" stroke="var(--mh)" stroke-width="${3.6*u}"/><path d="${shaft}" stroke="var(--mag)" stroke-width="${1.6*u}"/></g>`}
- o+=routeSvg(u);
- PINS.filter(p=>W<=p[4]).forEach(([X,Y,t,k,,side])=>{const px=sx(X),py=sy(Y),col=k==="launch"||k==="fish"?"var(--go)":k==="pin"?"var(--gold)":"var(--ink)";
-  if(!seen(px,py)||py>y0+H-22*u)return;
+ if(!water){const len=(14+mw.kt*.7)*u,nx=Math.max(4,Math.round(PX/66)),ny=Math.max(4,Math.round(PY/66));
+  for(let n=0;n<nx;n++)for(let m=0;m<ny;m++){const px=x0+W/nx*(n+.5),py=y0+H/ny*(m+.5);if(onLand(px/KX,TOP-py))continue;
+   const shaft=`M0 ${len/2}V${-len/2}M${-3.5*u} ${-len/2+5*u}L0 ${-len/2}L${3.5*u} ${-len/2+5*u}`;
+   o+=`<g transform="translate(${px},${py}) rotate(${+mw.deg+180})" fill="none" stroke-linecap="round" opacity=".72"><path d="${shaft}" stroke="var(--mh)" stroke-width="${3.6*u}"/><path d="${shaft}" stroke="var(--mag)" stroke-width="${1.6*u}"/></g>`}}
+ if(water)o+=OCEAN.draw(water,{x0,y0,W,H,u,PX,PY,head,foot,halo,seen});else{$("mocean").innerHTML="";if(window.OCEAN)OCEAN.rest()}
+ if(Z<6000)o+=routeSvg(u);
+ PINS.filter(p=>Z<=p[4]&&Z<6000).forEach(([X,Y,t,k,,side])=>{const px=sx(X),py=sy(Y),col=k==="launch"||k==="fish"?"var(--go)":k==="pin"?"var(--gold)":"var(--ink)";
+  if(!seen(px,py))return;
   const wide=(t.length*6.4+12)*u;
   o+=`<circle cx="${px}" cy="${py}" r="${(k==="town"||k==="cape"?3:k==="launch"?6:4.5)*u}" fill="${col}" stroke="#fff" stroke-width="${1.2*u}"/>`;
   let sd=px<x0+W*.28?1:px>x0+W*.72?-1:side;if(sd>0&&px+wide>x0+W)sd=-1;else if(sd<0&&px-wide<x0)sd=1;
   o+=`<text x="${px+sd*8*u}" y="${py+4*u}" text-anchor="${sd<0?"end":"start"}" style="${halo};font-size:${11.5*u}px;font-weight:600">${t}</text>`});
  const sea=(X,Y,t)=>{o+=`<text class="wn" x="${sx(X)}" y="${sy(Y)}" text-anchor="middle" style="${halo};font-size:${15*u}px">${t}</text>`};
- if(W>5000){sea(-3000,5600,"Exuma Sound");sea(2800,6300,"Atlantic")}else if(W>2200){sea(-850,3300,"Exuma Sound");sea(1350,3300,"Atlantic Ocean")}else if(W>800){sea(200,2250,"Exuma Sound");sea(1200,2180,"Atlantic")}else if(W>400){sea(440,2330,"Exuma Sound");sea(900,2300,"Atlantic")}
- const nm=W/166.8,bar=[.1,.25,.5,1,2,5,10,20].filter(v=>v<nm/3.2).pop()||.1,bw=bar*166.8;
- o+=`<path d="M${x0+10*u} ${y0+H-14*u}v${5*u}h${bw}v${-5*u}" fill="none" stroke="var(--ink)" stroke-width="${1.5*u}"/><text x="${x0+14*u}" y="${y0+H-14*u}" style="${halo};font-size:${11*u}px">${bar} nm</text>`;
- o+=`<text x="${x0+W-6*u}" y="${y0+H-6*u}" text-anchor="end" style="${halo};font-size:${9*u}px">© OpenStreetMap · ${sat?"Sentinel-2 cloudless by EOX · GEBCO":temp?"GOES-19, NOAA CoastWatch":"GEBCO"}</text>`;
- o+=`<g transform="translate(${x0+W-20*u},${y0+24*u})"><circle r="${13*u}" fill="var(--panel)" stroke="var(--edge)" stroke-width="${u}"/><path d="M0 ${-9*u}L${4*u} ${3*u}H${-4*u}Z" fill="var(--stop)"/><text y="${11*u}" text-anchor="middle" style="font-size:${8.5*u}px;font-weight:800">N</text></g>`;
- if(lay)o+=lay.text;$("leebtn").hidden=temp;$("fishbar").hidden=!lay;if(lay)$("fishkey").textContent=trial?`What if: ${mw.kt} kt from the ${NAMED[mw.deg/45]}, with ${mw.ft} ft open water waves, usual for that wind. Not a forecast.`:`${say(d.date,{weekday:"long"})}\u2019s forecast: ${w} kt from ${d.dir}, ${s} ft waves in open water.${galeDay(d)?" All red because of the gale warning.":""}`;$("leebtn").setAttribute("aria-pressed",leeOn);
+ if(Z>5000){sea(-3000,5600,"Exuma Sound");sea(2100,4700,"Atlantic")}else if(Z>2200){sea(-850,3300,"Exuma Sound");sea(1350,3300,"Atlantic Ocean")}else if(Z>800){sea(200,2250,"Exuma Sound");sea(1200,2180,"Atlantic")}else if(Z>400){sea(440,2330,"Exuma Sound");sea(940,2300,"Atlantic")}
+ const nm=Z/166.8,bar=[.1,.25,.5,1,2,5,10,20].filter(v=>v<nm/3.2).pop()||.1,bw=bar*166.8,by=y0+H-foot-8*u,bx=x0+(PX>=900?420:12)*u;
+ o+=`<path d="M${bx} ${by-5*u}v${5*u}h${bw}v${-5*u}" fill="none" stroke="var(--ink)" stroke-width="${1.5*u}"/><text x="${bx+4*u}" y="${by-5*u}" style="${halo};font-size:${11*u}px">${bar} nm</text>`;
+ o+=`<text x="${x0+W-6*u}" y="${by}" text-anchor="end" style="${halo};font-size:${9*u}px">© OpenStreetMap · ${sat?"Sentinel-2 cloudless by EOX · GEBCO":water?OCEAN.credit(water):"GEBCO"}</text>`;
+ if(lay){o+=lay.text;$("fishkey").textContent=trial?`What if: ${mw.kt} kt from the ${NAMED[mw.deg/45]}, with ${mw.ft} ft open water waves, usual for that wind. Not a forecast.`:`${say(d.date,{weekday:"long"})}\u2019s forecast: ${w} kt from ${d.dir}, ${s} ft waves in open water.${galeDay(d)?" All red because of the gale warning.":""}`}
  $("mover").innerHTML=o;
- document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===viewName));
- document.querySelectorAll("[data-base]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.base===base));
- $("maphead").textContent=temp?"Water temperature near the Cape":lay?"Fishable water by wind":"Wind over the Cape";document.querySelector('[data-view="temp"]').hidden=!temp;
- if(window.SST)SST.draw(view,temp,u);
- $("mapnote").textContent=temp?SST.note:`Arrows point the way the wind blows: from ${trial?"the "+NAMED[mw.deg/45]:d.dir}, about ${mw.kt} knots. Drag to move the map. Dashed gold line: the route from the boat launch. ${W>500?"Colored lines mark 100, 500 and 1,000 meters of water from the GEBCO grid (points about 450 m apart, so approximate). ":""}${sat?"Satellite picture from 2016, so sandbars may have moved. ":""}The launch, resort and route were placed by hand by the page owner. Other names come from OpenStreetMap and have not been checked. Not for navigation.`;
- if(window.ZONES)ZONES.draw(view,u)}
+ $("maphead").textContent=water?OCEAN.title(water):lay?"Fishable water by wind":"Wind over the Cape";
+ document.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.layer===layer));
+ $("basebtn").setAttribute("aria-pressed",base==="sat");$("basebtn").hidden=!!water;
+ $("mapnote").textContent=(water?OCEAN.note(water)+" ":`Arrows point the way the wind blows: from ${trial?"the "+NAMED[mw.deg/45]:d.dir}, about ${mw.kt} knots. Colored lines mark 100, 500 and 1,000 meters of water. ${sat?"Satellite picture from 2016, so sandbars may have moved. ":""}`)+"Drag to move the map, pinch or use + and − to zoom, and tap the water for readings. Dashed gold line: the route from the boat launch. Depths come from the GEBCO grid, points about 450 m apart, so they are approximate. The launch, resort and route were placed by hand by the page owner. Other names come from OpenStreetMap and have not been checked. Not for navigation.";
+ if(window.ZONES)ZONES.draw(u);
+ if(probe){const px=sx(probe[0]),py=sy(probe[1]);$("mover").insertAdjacentHTML("beforeend",`<g fill="none"><circle cx="${px}" cy="${py}" r="${9*u}" stroke="#000" stroke-width="${5*u}"/><circle cx="${px}" cy="${py}" r="${9*u}" stroke="#fff" stroke-width="${2.5*u}"/><circle cx="${px}" cy="${py}" r="${2*u}" fill="#fff"/></g>`)}}
+/* readings for the tapped point. ocean.js adds depth, water and current; without it only the wave estimate shows */
+const CUTSEA=[-75.33424,23.65896];
+function waveAt(X,Y){const m=mapWind();if(!m.pairs)return null;const c=(X/1e4-75.4-SEA.w)/SEA.step,r=(Y/1e4+23.45-SEA.s)/SEA.step,a=Math.floor(r),b=Math.floor(c),f=r-a,g=c-b;if(a<0||b<0||a>SEA.rows-2||b>SEA.cols-2)return null;
+ const v=heights(m.pairs,m.ft,m.kt),k=a*SEA.cols+b,ft=(v[k]*(1-g)+v[k+1]*g)*(1-f)+(v[k+SEA.cols]*(1-g)+v[k+SEA.cols+1]*g)*f;return {ft,...leeCall(m.day,m.kt,ft)}}
+function probeCard(){const [X,Y]=probe,lat=Y/1e4+23.45,lon=X/1e4-75.4,dry=onLand(X,Y),rows=[];
+ const nx=(lon-CUTSEA[0])*60*Math.cos(lat*RAD),ny=(lat-CUTSEA[1])*60,far=Math.hypot(nx,ny),dm=(v,p,n)=>{const t=Math.round(Math.abs(v)*6000)/100,q=Math.floor(t/60);return `${q}° ${(t-q*60).toFixed(2)}′ ${v<0?n:p}`};
+ const zone=window.ZONES&&ZONES.at?ZONES.at(lon,lat):"";
+ if(!dry){if(window.OCEAN)rows.push(...OCEAN.read(lat,lon));const q=waveAt(X,Y);if(q)rows.push([trial?"Waves, that wind":"Waves, "+say(D[i].date,{weekday:"short"}),`${q.ft.toFixed(1)} ft est.`])}
+ $("probe").innerHTML=`<div class="hd"><b>${dry?"Land":zone||(far<.3?"At the cut":`${far.toFixed(1)} nm ${compass((Math.atan2(nx,ny)/RAD+360)%360)} of the cut`)}</b><button type="button" id="unprobe" aria-label="Close readings">✕</button></div>${rows.length?`<dl>${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl>`:""}<p class="sm">${dry?"Tap the water for readings.":`${dm(lat,"N","S")}, ${dm(lon,"E","W")}. Models and satellite, not for navigation.`}</p>`}
 function tiles(){const d=D[i],[lit,ph]=moonInfo(d.date),ev=events(d.date),water=DATA.water||{};
- const T=[["Wind",w+" kt","from "+esc(d.dir)],["Seas",s+" ft",d.per?"period about "+esc(d.per):"offshore"],["Model gusts",d.gust==null?"–":esc(d.gust)+" kt",d.gust==null?"no figure":d.gust<=d.kt?"below the official wind":"daytime peak"],["Rain",esc(d.rain)||"–",esc(d.sky)],["Air",d.hi==null?"–":esc(d.hi)+"° / "+esc(d.lo)+"°F","high and low"],["Water",esc(water.now)||"–",esc(water.note)],["Moon",lit+"% lit",ph],["Sun",fmt(ev.sr),"sets "+fmt(ev.ss)]];
+ const T=[["Model gusts",d.gust==null?"–":esc(d.gust)+" kt",d.gust==null?"no figure":d.gust<=d.kt?"below the official wind":"daytime peak"],["Rain",esc(d.rain)||"–",esc(d.sky)],["Air",d.hi==null?"–":esc(d.hi)+"° / "+esc(d.lo)+"°F","high and low"],["Water",esc(water.now)||"–",esc(water.note)],["Moon",lit+"% lit",ph],["Sun",fmt(ev.sr),"sets "+fmt(ev.ss)]];
  $("tiles").innerHTML=T.map(t=>`<div><span class="sm">${t[0]}</span><strong>${t[1]}</strong><span class="sm">${t[2]}</span></div>`).join("")}
 
 function clock(){const d=D[i],ev=events(d.date),pts=tidePts(d.date),p=periods(d.date),x=h=>h*30,y=v=>185-(v+1)*34;
@@ -640,7 +757,7 @@ function report(){const d=D[i],r=scores(i),ev=events(d.date),rows=hoursFor(d.dat
 function planner(){const dates=Object.keys(DATA.tides).filter(x=>x>=today).sort().slice(0,30).filter(x=>DATA.tides[addDays(x,1)]);
  $("planner").innerHTML="<tr><th>Date</th><th>Activity</th><th>Moon</th><th>Best daylight times</th><th>Cut good in daylight</th></tr>"+dates.map(x=>{const ev=events(x),c=DATA.tides[x].c,[lit,ph]=moonInfo(x),w3=bestWindows(x).slice(0,2);return `<tr><th scope="row">${say(x,{weekday:"short",month:"short",day:"numeric"})}</th><td><b>${activity(c)}</b><br><span class="sm">coef. ${c}</span></td><td>${lit}%<br><span class="sm">${ph}</span></td><td>${w3.map(v=>range([v.s,v.e])).join("<br>")}</td><td>${within(cutSpans(x),"good",ev.sr-.4,ev.ss+.4).map(range).join("<br>")||"none"}</td></tr>`}).join("")}
 
-function render(){$("wv").textContent=w;$("sv").textContent=s;week();dayPanel();map();tiles();best();cut();clock();hourly();report();sources()}
+function render(){$("wv").textContent=w;$("sv").textContent=s;week();dayPanel();map();tiles();best();cut();clock();hourly();report();sources();if(window.ZONES)ZONES.list()}
 function pick(k){i=k;w=D[k].kt;s=D[k].ft;hour=null;$("wind").value=w;$("seas").value=s;render()}
 $("week").addEventListener("click",e=>{const b=e.target.closest("button");if(b){pick(+b.dataset.k);$("week").querySelector(`[data-k="${i}"]`).focus()}});
 $("boat").addEventListener("change",render);
@@ -654,6 +771,7 @@ $("clock").addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||e.butt
 /* header, warnings, outlook, sources */
 const when=t=>{const ms=Date.parse(t+":00Z");return say(t.slice(0,10),{weekday:"long",month:"long",day:"numeric"})+" at "+fmt(new Date(ms).getUTCHours()+new Date(ms).getUTCMinutes()/60)};
 const hr=new Date(now).getUTCHours(),nxt=[6,12,18].find(h=>h>hr);
+$("fresh").textContent=`Updated ${DATA.updated.slice(0,10)===today?"":say(DATA.updated.slice(0,10),{weekday:"short",month:"short",day:"numeric"})+", "}${when(DATA.updated).split(" at ")[1]}`;
 $("stamp").innerHTML=`<b>Updates itself about 6 am, noon and 6 pm, Nassau time.</b><br>Last update: ${when(DATA.updated)}. Next: about ${nxt===undefined?"6 am tomorrow":(nxt===12?"noon":fmt(nxt).replace(":00",""))+" today"}.`;
 /* boats on moorings lie open to the west, so any westerly wind in the forecast is called out: 3-hour rows first, then the wording for days without them */
 const westWords=d=>/\b(?:north|south)?-?west(?:erly)?\b|\b(?:NN|SS|N|S|WN|WS)?W\b/i.test([d.dir,d.bm&&d.bm[0],d.noaa&&d.noaa[0],d.wf&&d.wf[0]].filter(Boolean).join(" ; "));
@@ -666,9 +784,9 @@ function mooring(){const out=[],names=new Set();let top=0;
  if(!out.length&&!told.length)return;
  const at=t=>{const q=new Date(t);return say(q.toISOString().slice(0,10),{weekday:"short",month:"short",day:"numeric"})+", "+fmt(q.getUTCHours()).replace(":00","")};
  const when=out.slice(0,2).map(x=>(x.s<=now?"now":at(x.s))+" to "+at(x.e)).concat(told.map(d=>say(d.date,{weekday:"short",month:"short",day:"numeric"})));
- $("mooring").hidden=false;$("mooring").innerHTML=`<b>Westerly wind coming: do not leave boats on moorings.</b> ${when.join("; ")}${out.length>2?"; and later":""}.${top?` Up to ${top} kt from the ${[...names].join(", ")}.`:""}`}
+ $("mooring").hidden=false;$("mooring").innerHTML=`<summary>Westerly wind coming: do not leave boats on moorings.</summary> ${when.join("; ")}${out.length>2?"; and later":""}.${top?` Up to ${top} kt from the ${[...names].join(", ")}.`:""}`}
 mooring();
-if(DATA.headline){$("headline").hidden=false;$("headline").innerHTML=`<b>${esc(DATA.headline.title)}</b> ${esc(DATA.headline.text)}`}
+if(DATA.headline){$("headline").hidden=false;$("headline").innerHTML=`<summary>${esc(DATA.headline.title)}</summary> ${esc(DATA.headline.text)}`}
 $("outlook").innerHTML=(DATA.outlook||[]).map(o=>`<div class="panel"><h3>${esc(o[0])}</h3><p>${esc(o[1])}</p></div>`).join("");
 const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,note=k=>esc(DATA.sources?.[k]);
 $("sources").innerHTML=[
@@ -686,7 +804,8 @@ $("sources").innerHTML=[
  "Satellite pictures: "+link("https://cloudless.eox.at","EOxCloudless")+" by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), "+link("https://creativecommons.org/licenses/by/4.0/","CC BY 4.0")+". Cropped and recolored for this page. About 10 m per pixel, so small rocks and channels do not show.",
  "Depth lines drawn from the "+link("https://coastwatch.pfeg.noaa.gov/erddap/griddap/GEBCO_2020.html","GEBCO_2020 Grid")+" (GEBCO Compilation Group, 2020), read through NOAA CoastWatch. Its points are about 450 m apart and it is unreliable in the shallows.",
  "Fishable water: tuned to wave buoys 41115, 41121, 51202, 51204, 51211, 51212, 51213, 52200 and 52211 from "+link("https://coastwatch.pfeg.noaa.gov/erddap/tabledap/cwwcNDBCMet.html","NOAA NDBC")+", 2014 to 2026.",
- "Water temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". Water under cloud is left blank.",
+ "Surface temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". Water under cloud is left blank.",
+ "Currents, sea height and deep temperature (website only): "+link("https://registry.opendata.aws/noaa-rtofs/","NOAA's RTOFS ocean model")+", one frame every 6 hours, points about 4.5 nautical miles apart. A forecast, not a measurement.",
  "Fishing zones (website only): the same water temperature, surface current from "+link("https://registry.opendata.aws/noaa-rtofs/","NOAA's RTOFS ocean model")+", chlorophyll from the NOAA-20, NOAA-21 and PACE satellites through "+link("https://worldview.earthdata.nasa.gov/","NASA GIBS")+", and GEBCO_2020 depths. The scoring was made for this page and has not been tested against catches.",
  "Sun and moon times are calculated for the Cape.",
  "For your own live check: "+link("https://www.windy.com/23.680/-75.340?waves,23.680,-75.340,8","Windy map at the Cape")+". Its numbers are not in this page."
@@ -700,30 +819,30 @@ $("month").addEventListener("change",fish);
 
 /* what is happening right now */
 function helm(){const el=$("helm"),ms=local(Date.now()),tdy=new Date(ms).toISOString().slice(0,10),h=new Date(ms).getUTCHours()+new Date(ms).getUTCMinutes()/60;
- const k=D.findIndex(d=>d.date===tdy);if(k<0||!DATA.tides[tdy]){el.hidden=true;return}
+ const k=D.findIndex(d=>d.date===tdy);if(k<0||!DATA.tides[tdy]){el.hidden=$("nowhead").hidden=true;return}
  const ev=events(tdy),next=addDays(tdy,1),late=h>ev.ss&&k<D.length-1,today_=D[k],d=D[late?k+1:k],g=callFor(boatScore(d,d.kt,d.ft),d.conf);
  const pts=tidePts(tdy),t=tideInfo(pts,h),at=x=>fmt(x%24)+(x>=24?" tomorrow":"");
- const tile=(label,big,small,cls="",c="")=>`<div class="${cls}"${c?` style="--c:${c}"`:""}><span>${label}</span><strong>${big}</strong><small>${small}</small></div>`;
+ const tile=(label,big,small,to="",cls="",c="")=>{const t=to?"a":"div";return `<${t}${to?` href="${to}"`:""} class="${cls}"${c?` style="--c:${c}"`:""}><span>${label}</span><strong>${big}</strong><small>${small}</small></${t}>`};
  /* wind: the nearest 3-hour model row, with the official forecast beside it */
  let row=null;hoursFor(tdy).forEach(r=>{if(r[1]!=null&&r[3]!=null&&(!row||Math.abs(r[0]-h)<Math.abs(row[0]-h)))row=r});if(row&&Math.abs(row[0]-h)>3)row=null;
  const kt=row?row[1]:today_.kt,deg=row?row[3]:today_.deg;
  const arrow=`<svg class="warrow" viewBox="-12 -12 24 24" aria-hidden="true"><path transform="rotate(${+deg+180})" d="M0 -11L7 9L0 5L-7 9Z" fill="var(--mag)"/></svg>`;
  const wind=(row?`Gusts ${esc(row[2])} kt${row[4]!=null?`, waves ${esc(row[4])} ft every ${esc(row[5])} s`:""}. Model forecast for ${fmt(row[0]).replace(":00","")}, not a live reading.`:`Today's forecast, ${esc(today_.dir)}. Seas ${esc(today_.ft)} ft.`)+(today_.bm?`<br>Bahamas Met: ${esc(today_.bm[0])}, seas ${esc(today_.bm[1])}.`:"");
- const out=[tile("Wind now",`${arrow}${esc(kt)} kt ${compass(deg)}`,wind,"big")];
+ const out=[tile("Wind now",`${arrow}${esc(kt)} kt ${compass(deg)}`,wind)];
  /* tide: height, the next two turns and a small curve of the day */
  const turns=pts.filter(p=>p[0]>h).slice(0,2).map((p,n)=>{const word=p[1]>1.2?"High":"Low";return `${n?"then "+word.toLowerCase():word} ${+p[1]} ft at ${at(p[0])}`}).join(", ");
  const line=[];for(let n=0;n<=48;n++){const q=tideInfo(pts,n/2);if(q)line.push([n/2,q.v])}
  let curve="";if(line.length&&t){const lo=Math.min(...line.map(q=>q[1])),hi=Math.max(...line.map(q=>q[1])),x=v=>6+v/24*308,y=v=>40-(v-lo)/((hi-lo)||1)*32;
   curve=`<svg class="spark" viewBox="0 0 320 46" aria-hidden="true"><path d="${line.map((q,n)=>(n?"L":"M")+x(q[0]).toFixed(1)+" "+y(q[1]).toFixed(1)).join("")}" fill="none" stroke="var(--mag)" stroke-width="2.5"/><line x1="${x(h)}" x2="${x(h)}" y1="2" y2="45" stroke="var(--edge)" stroke-width="1.5"/><circle cx="${x(h)}" cy="${y(t.v)}" r="5.5" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.5"/></svg>`}
- out.push(tile("Tide now",t?`${t.v.toFixed(1)} ft ${t.rising?"rising":"falling"}`:"–",(turns?turns+".":"")+curve,"big"));
+ out.push(tile("Tide now",t?`${t.v.toFixed(1)} ft ${t.rising?"rising":"falling"}`:"–",(turns?turns+".":"")+curve,"#tides/clock"));
  const sheltered=lee(D.indexOf(d));
- out.push(tile(late?"Tomorrow's call":"Today's call",g[0],`Seas ${esc(d.ft)} ft, wind ${esc(d.kt)} kt. ${CONF[d.conf-1]} confidence.${sheltered?` Protected side: about ${sheltered.ft.toFixed(1)} ft, ${sheltered.word.toLowerCase()}.`:""}`,"call",g[1]));
+ out.push(tile(late?"Tomorrow's call":"Today's call",g[0],`Seas ${esc(d.ft)} ft, wind ${esc(d.kt)} kt. ${CONF[d.conf-1]} confidence.${sheltered?` Protected side: about ${sheltered.ft.toFixed(1)} ft, ${sheltered.word.toLowerCase()}.`:""}`,"#ocean","call",g[1]));
  const st=cutAt(t);let until=null,then=null;
  if(st)for(let n=1;n<=288;n++){const x=h+n/12,s2=cutAt(x<24?tideInfo(pts,x):tideInfo(tidePts(next),x-24));if(s2!==st){until=x;then=s2;break}}
- out.push(tile("The cut now",st?CUT[st][0]:"–",st&&until?`Until about ${at(round5(until))}${then?", then "+CUT[then][0].toLowerCase():""}.${h<ev.sr||h>ev.ss?" It is dark.":""}`:"No tide figure","",st?CUT[st][1]:""));
+ out.push(tile("The cut now",st?CUT[st][0]:"–",st&&until?`Until about ${at(round5(until))}${then?", then "+CUT[then][0].toLowerCase():""}.${h<ev.sr||h>ev.ss?" It is dark.":""}`:"No tide figure","#tides/cut","call",st?CUT[st][1]:""));
  let win=bestWindows(tdy).filter(x=>x.e>h).sort((a,b)=>a.s-b.s)[0],tom=false;
  if(!win){win=bestWindows(next).sort((a,b)=>a.s-b.s)[0];tom=true}
- out.push(tile("Next bite window",win?(!tom&&win.s<=h?"On now":fmt(win.s)):"–",win?`${tom?"Tomorrow, ":""}${!tom&&win.s<=h?"until ":"to "}${fmt(win.e)}, ${grade(win.v).toLowerCase()}`:"No strong window"));
+ out.push(tile("Next bite window",win?(!tom&&win.s<=h?"On now":fmt(win.s)):"–",win?`${tom?"Tomorrow, ":""}${!tom&&win.s<=h?"until ":"to "}${fmt(win.e)}, ${grade(win.v).toLowerCase()}`:"No strong window","#fishing/when"));
  const [lit,ph]=moonInfo(tdy);
  out.push(tile(h<ev.sr?"Sunrise":"Sunset",fmt(h<ev.sr?ev.sr:ev.ss),`Moon ${lit}% lit, ${ph.toLowerCase()}`));
  el.hidden=false;el.innerHTML=out.join("")}
@@ -732,9 +851,6 @@ const modeLabel=()=>$("mode").textContent=modeNow()==="dark"?"Light mode":"Dark 
 try{const m=localStorage.getItem("cs-theme");if(m==="light"||m==="dark")root.dataset.mode=m}catch(e){}
 $("mode").addEventListener("click",()=>{root.dataset.mode=modeNow()==="dark"?"light":"dark";try{localStorage.setItem("cs-theme",root.dataset.mode)}catch(e){}modeLabel()});
 modeLabel();
-/* the masthead backdrop is the real seafloor around the Cape */
-$("bathy").innerHTML=`<g fill="none" stroke="#ffffff" stroke-width="1.2">${["1","5","K"].map(k=>`<path d="${depthPath[k]}" vector-effect="non-scaling-stroke"/>`).join("")}<path d="${P.land}" vector-effect="non-scaling-stroke"/></g>`;
-
 /* flag a missed refresh, or official warnings not checked recently */
 const hoursSince=t=>(now-Date.parse(t+":00Z"))/36e5,warn=[];
 if(hoursSince(DATA.updated)>14)warn.push(`<b>This forecast has not updated since ${when(DATA.updated)}.</b> Check NOAA or the Bahamas Met Office before leaving the dock.`);
@@ -743,26 +859,59 @@ if(warn.length){$("stale").hidden=false;$("stale").innerHTML=warn.join("<br>")}
 
 let start=D.findIndex(d=>d.date>=today);
 if(start<0)start=D.length-1;else if(D[start].date===today&&new Date(now).getUTCHours()+new Date(now).getUTCMinutes()/60>events(today).ss&&start<D.length-1)start++;
-view={X:VIEWS.fish[0],Y:VIEWS.fish[1],W:VIEWS.fish[2]};viewName="";
 $("trydeg").insertAdjacentHTML("beforeend",NAMED.map((n,k)=>`<option value="${k*45}">From the ${n}</option>`).join(""));$("tryspeed").innerHTML=[5,10,15,20,25,30].map(k=>`<option${k===15?" selected":""} value="${k}">${k} knots</option>`).join("");
 ["trydeg","tryspeed"].forEach(id=>$(id).addEventListener("change",()=>{const v=$("trydeg").value;trial=v===""?null:{deg:+v,kt:+$("tryspeed").value};$("trykt").hidden=!trial;map()}));
 initMap();fish();pick(start);planner();helm();setInterval(helm,60000);
-/* map controls */
 routeMap();
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{viewName=b.dataset.view;const v=VIEWS[viewName];view={X:v[0],Y:v[1],W:v[2]};map()}));
-document.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",()=>{const was=base;base=b.dataset.base;const go=base==="temp"&&was!=="temp"?"temp":was==="temp"&&base!=="temp"&&(viewName==="temp"||view.W>6500)?"fish":"";if(go){viewName=go;view={X:VIEWS[go][0],Y:VIEWS[go][1],W:VIEWS[go][2]}}try{localStorage.setItem("cs-base",base)}catch(e){}map();routeMap()}));
-$("leebtn").addEventListener("click",()=>{leeOn=!leeOn;if(leeOn){const v=VIEWS.fish;view={X:v[0],Y:v[1],W:v[2]};viewName=""}map()});
-$("zin").addEventListener("click",()=>{view.W=Math.max(180,view.W/1.5);viewName="";map()});
-$("zout").addEventListener("click",()=>{view.W=Math.min(base==="temp"?14000:leeOn?6500:4000,view.W*1.5);viewName="";map()});
-let drag=null;const m=$("map");
-m.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,X:view.X,Y:view.Y};m.setPointerCapture(e.pointerId)});
-m.addEventListener("pointermove",e=>{if(!drag)return;const k=view.W/m.getBoundingClientRect().width;view.X=drag.X-(e.clientX-drag.x)*k/KX;view.Y=drag.Y+(e.clientY-drag.y)*k;map()});
-["pointerup","pointercancel"].forEach(t=>m.addEventListener(t,e=>{const g=drag;drag=null;if(t==="pointerup"&&g&&base==="temp"&&window.SST&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6){const q=m.getBoundingClientRect(),k=view.W/q.width;SST.tap(view.X+(e.clientX-q.left-q.width/2)*k/KX,view.Y-(e.clientY-q.top-q.height/2)*k)}}));
+/* map controls */
+function pickLayer(name){const was=layer;layer=name===layer?"":name;const wide=window.OCEAN&&OCEAN.has(layer);
+ if(wide&&!(window.OCEAN&&OCEAN.has(was))&&view.W*400/$("mapbox").clientWidth<6500){map();show("water")}else if(layer==="fish"&&was!=="fish"){map();show("fish")}map()}
+$("layers").addEventListener("click",e=>{const b=e.target.closest("[data-layer]");if(!b)return;pickLayer(b.dataset.layer);b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});
+$("basebtn").addEventListener("click",()=>{base=base==="sat"?"chart":"sat";try{localStorage.setItem("cs-base",base)}catch(e){}map();routeMap()});
+const zoom=(k,cx=.5,cy=.5)=>{const q=$("mapbox"),a=view.W,b=Math.max(180,Math.min(WIDEST,a*k)),px=q.clientWidth,py=q.clientHeight;view.X+=(cx-.5)*(a-b)/KX;view.Y-=(cy-.5)*(a-b)*py/px;view.W=b;soon()};
+$("zin").addEventListener("click",()=>zoom(1/1.5));$("zout").addEventListener("click",()=>zoom(1.5));
+$("zhome").addEventListener("click",()=>{show(window.OCEAN&&OCEAN.has(layer)?"water":"fish");map()});
+$("aboutmap").addEventListener("click",()=>$("aboutbox").showModal());
+$("aboutbox").addEventListener("click",e=>{if(e.target===$("aboutbox"))$("aboutbox").close()});
+$("probe").addEventListener("click",e=>{if(e.target.closest("#unprobe")){probe=null;map()}});
+function readAt(cx,cy){const q=$("mapbox").getBoundingClientRect(),k=view.W/q.width;probe=[view.X+(cx-q.left-q.width/2)*k/KX,view.Y-(cy-q.top-q.height/2)*k];if(window.OCEAN)OCEAN.need();map();
+ const under=(sy(probe[1])-sy(view.Y))/k+q.height/2-(q.height-clear().foot-24);if(under>0){view.Y-=under*k;map()}}   // keep the point above the cards
+const m=$("map"),fingers=new Map();let press=null;
+const spread=()=>{const [a,b]=[...fingers.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+m.addEventListener("pointerdown",e=>{m.style.outline="none";fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});m.setPointerCapture(e.pointerId);press=fingers.size===1?{x:e.clientX,y:e.clientY,moved:false}:null});
+m.addEventListener("pointermove",e=>{const f=fingers.get(e.pointerId);if(!f)return;const k=view.W/$("mapbox").clientWidth;
+ if(fingers.size===1){if(press&&!press.moved){if(Math.hypot(e.clientX-press.x,e.clientY-press.y)<7)return;press.moved=true}
+  view.X-=(e.clientX-f.x)*k/KX;view.Y+=(e.clientY-f.y)*k;f.x=e.clientX;f.y=e.clientY;soon();return}
+ if(fingers.size===2){const a=spread();f.x=e.clientX;f.y=e.clientY;const b=spread(),q=$("mapbox").getBoundingClientRect();view.X-=(b.x-a.x)*k/KX;view.Y+=(b.y-a.y)*k;zoom(a.d/b.d,(b.x-q.left)/q.width,(b.y-q.top)/q.height)}});
+["pointerup","pointercancel"].forEach(t=>m.addEventListener(t,e=>{const p=press,had=fingers.delete(e.pointerId);press=null;if(t==="pointerup"&&had&&p&&!p.moved)readAt(e.clientX,e.clientY)}));
+m.addEventListener("wheel",e=>{e.preventDefault();const q=$("mapbox").getBoundingClientRect();zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.005),(e.clientX-q.left)/q.width,(e.clientY-q.top)/q.height)},{passive:false});
+m.addEventListener("keydown",e=>{m.style.outline="";const k=view.W/8,q=$("mapbox").getBoundingClientRect(),c=clear(),act={ArrowLeft:()=>view.X-=k,ArrowRight:()=>view.X+=k,ArrowUp:()=>view.Y+=k,ArrowDown:()=>view.Y-=k,"+":()=>zoom(1/1.5),"=":()=>zoom(1/1.5),"-":()=>zoom(1.5),Enter:()=>readAt(q.left+q.width/2,q.top+(q.height+c.top-c.foot)/2),Escape:()=>probe=null}[e.key];if(act){e.preventDefault();act();soon()}});
+
+/* screens. The address keeps the place, so Back works and a screen can be shared or bookmarked. Old section links still open the right screen */
+const FIRST={fishing:"where",tides:"cut",more:"menu"},OLD={"where-to-fish":"fishing/where","best-times":"fishing/when","the-cut":"tides/cut",hours:"tides/hours","full-report":"more/report","month-ahead":"more/month"};
+let started=false;const scrolled={};
+function go(){const h=location.hash.slice(1),[a,b]=(OLD[h]||h).split("/"),name=document.querySelector(`[data-view-of="${CSS.escape(a)}"]`)?a:"now",box=document.querySelector(`[data-view-of="${name}"]`);
+ const old=document.querySelector(".view.on");if(old)scrolled[old.dataset.at]=old.scrollTop;
+ let sub=FIRST[name]||"";if(sub&&b&&box.querySelector(`[data-sub="${CSS.escape(b)}"]`))sub=b;
+ tab=name;$("app").dataset.tab=name;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v===box));
+ box.querySelectorAll(".sub").forEach(v=>v.classList.toggle("on",v.dataset.sub===sub));
+ box.dataset.at=name+"/"+sub;box.scrollTop=scrolled[box.dataset.at]||0;
+ document.querySelectorAll(".tabs a").forEach(l=>l.toggleAttribute("aria-current",l.hash.slice(1).split("/")[0]===name));
+ document.querySelectorAll(".tabs a[aria-current]").forEach(l=>l.setAttribute("aria-current","page"));
+ box.querySelectorAll(".pick a").forEach(l=>{if(l.hash===`#${name}/${sub}`)l.setAttribute("aria-current","page");else l.removeAttribute("aria-current")});
+ $("days").hidden=name==="more"&&!["report","compare"].includes(sub);
+ $("warnpill").hidden=name==="now"||!alerts;
+ if(name==="ocean"){if(!started){started=true;$("probe").hidden=true;map();show(layer==="fish"||!window.OCEAN?"fish":"water")}map()}else if(window.OCEAN)OCEAN.rest();
+ $("week").querySelector("[aria-pressed=true]")?.scrollIntoView({inline:"center",block:"nearest"})}
+const alerts=["headline","mooring","stale"].filter(k=>!$(k).hidden).length;$("warnpill").innerHTML=`⚠ ${alerts}<span> warning${alerts===1?"":"s"}</span>`;$("warnpill").setAttribute("aria-label",`${alerts} warning${alerts===1?"":"s"}. Open Today to read.`);
+addEventListener("hashchange",go);
+{const o=new ResizeObserver(()=>{if(tab==="ocean")soon()});o.observe($("mapbox"));o.observe($("dock"))}
+go();
 
 </script>
 
 <script src="live.js"></script>
-<script src="sst.js"></script>
+<script src="ocean.js"></script>
 <script src="zones.js"></script>
 <script src="install.js"></script>
 <script src="visits.js"></script>
