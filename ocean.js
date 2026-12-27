@@ -19,7 +19,7 @@
   const feet = m => (m * FT < 1000 ? Math.round(m * FT / 10) * 10 : Math.round(m * FT / 100) * 100).toLocaleString("en-US");
   const LAYERS = {
     radar: { title: "Rain radar", from: "radar", credit: "Bahamas Met Office radar",
-      note: "Rain seen by the Bahamas Met Office radars at Stella Maris and Marsh Harbour. Press play for the last 2 hours to see which way it is moving. Rings show the distance from the Cape. Dark areas are out of radar range. A radar can be down, and small or distant showers can be missed, so no color does not prove a clear sky. It does not show lightning." },
+      note: "Rain seen by the Bahamas Met Office radars at Stella Maris and Marsh Harbour. Press play for the last 2 hours to see which way it is moving. Rings show the distance from the Cape. The gold lane leads to the Cape: rain inside it now should get there about the time marked, and a gold circle marks the rain behind the guess. The guess assumes rain keeps moving the way it did over the last half hour. It misses showers that have not formed yet. It was tested on one day of steady trade wind, not on a front or squall line. It is no substitute for watching the sky. Dark areas are out of radar range. A radar can be down, and small or distant showers can be missed, so no color does not prove a clear sky. It does not show lightning." },
     sst: { title: "Sea surface temperature", from: "sst", ramp: "heat", credit: "GOES-19, NOAA CoastWatch",
       note: "White lines are half a degree apart, thicker on whole degrees. Where they bunch together the temperature changes fast: that is a break. Colors stretch to fit the water in view. Points are about 1 nm apart, so check the gauge on the boat." },
     cur: { title: "Surface currents", from: "ocean", ramp: "speed", credit: "NOAA RTOFS",
@@ -280,7 +280,7 @@
   function radar(b) {
     const bar = $("oceanbar"), r = RADAR.draw(b), n = RADAR.count();
     if (r.id !== painted) { painted = r.id; $("mocean").innerHTML = r.svg; }
-    flowing(null); $("oceanstatus").innerHTML = RADAR.status(); $("deeppick").hidden = true; $("times").hidden = !n;
+    flowing(null); $("oceanstatus").innerHTML = RADAR.status(); const say = RADAR.advice(); $("rainguess").hidden = !say; if ($("rainguess").dataset.said !== say) { $("rainguess").dataset.said = say; $("rainguess").innerHTML = say; } $("deeppick").hidden = true; $("times").hidden = !n;
     bar.querySelector(".ramp").hidden = bar.querySelector(".ends").hidden = !r.ready;
     bar.querySelector(".ramp").style.background = `linear-gradient(90deg,${RADAR.colors.map((c, k, a) => `${c} ${k / a.length * 100}% ${(k + 1) / a.length * 100}%`).join(",")})`;
     bar.querySelectorAll(".ends span").forEach((e, k) => e.textContent = RADAR.ends[k]);
@@ -299,6 +299,7 @@
     draw(name, b) {
       if (name !== was) { if (playing) stopPlay(); if (was === "radar") RADAR.rest(); was = name; }
       if (name === "radar") return radar(b);
+      $("rainguess").hidden = true;
       const from = LAYERS[name].from; load(from); if (name === "deep") load("depth");
       const bar = $("oceanbar"), timed = from === "ocean" && !!SRC.ocean.data && ended() <= 48; setFrame();
       const ready = SRC[from].data && (from !== "ocean" || timed), pic = ready ? DRAW[name](b) : null, box = $("mocean");

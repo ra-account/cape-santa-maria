@@ -178,6 +178,7 @@ ul{padding-left:18px;margin:6px 0}
 .dock select{padding:3px 6px;font-size:15px}
 .fishkey{display:flex;flex-wrap:wrap;gap:2px 12px;font-weight:600}.fishkey i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--k);margin-right:5px;vertical-align:-1px}
 .ramp{height:12px;border-radius:4px;margin-top:7px}.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#rainguess{margin:6px 0 0;font-size:14px;line-height:1.4}#rainguess b{display:block;font-size:15px}#rainguess span{color:var(--mute)}
 .times{display:flex;align-items:center;gap:10px;margin-top:5px}
 .times button{flex:none;width:40px;height:36px;border-radius:9px;border:1px solid var(--edge);background:none;color:var(--ink);cursor:pointer;padding:7px 9px}
 .times button svg{fill:currentColor}
@@ -257,6 +258,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 8px}
     <p class="adv" id="fishrisk">Estimates only. Use at your own risk. The decision to go or stay in is always the captain's.</p>
    </div>
    <div id="oceanbar" hidden>
+    <p id="rainguess" aria-live="polite" hidden></p>
     <div class="deep" id="deeppick" role="group" aria-label="Depth" hidden></div>
     <div class="ramp"></div><div class="ends"><span></span><span></span><span></span></div>
     <div class="times" id="times" hidden><button type="button" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></button><input type="range" id="when" min="0" step="1" aria-label="Time"><output id="whenout" for="when"></output></div>
@@ -901,7 +903,7 @@ $("sources").innerHTML=[
  "Surface temperature map (website only): GOES-19 satellite, hourly, from "+link("https://cwcgom.aoml.noaa.gov/erddap/griddap/goes19SSThourly.html","NOAA CoastWatch")+". Water under cloud is left blank.",
  "Currents, sea height and deep temperature (website only): "+link("https://registry.opendata.aws/noaa-rtofs/","NOAA's RTOFS ocean model")+", one frame every 6 hours, points about 4.5 nautical miles apart. A forecast, not a measurement.",
  "Fishing zones (website only): the same water temperature, surface current from "+link("https://registry.opendata.aws/noaa-rtofs/","NOAA's RTOFS ocean model")+", chlorophyll from the NOAA-20, NOAA-21 and PACE satellites through "+link("https://worldview.earthdata.nasa.gov/","NASA GIBS")+", and GEBCO_2020 depths. The scoring was made for this page and has not been tested against catches.",
- "Rain radar (website only): the "+link("https://radars.bahamasweather.org.bs/","Bahamas Met Office radar map")+", from its radars at Stella Maris and Marsh Harbour, with a new picture about every 6 minutes. Radars go down at times, so no rain on the map does not prove a clear sky. Island shapes in the wide view: Natural Earth.",
+ "Rain radar (website only): the "+link("https://radars.bahamasweather.org.bs/","Bahamas Met Office radar map")+", from its radars at Stella Maris and Marsh Harbour, with a new picture about every 6 minutes. Radars go down at times, so no rain on the map does not prove a clear sky. The guess for the Cape was made for this page and assumes rain keeps moving the way it did over the last half hour. Island shapes in the wide view: Natural Earth.",
  "Sun and moon times are calculated for the Cape.",
  "For your own live check: "+link("https://www.windy.com/23.680/-75.340?waves,23.680,-75.340,8","Windy map at the Cape")+". Its numbers are not in this page."
 ].filter(Boolean).map(x=>`<li>${x}</li>`).join("");

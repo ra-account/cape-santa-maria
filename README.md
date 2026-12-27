@@ -8,7 +8,7 @@ Live wind, waves and water temperature: Open-Meteo.com (CC BY 4.0).
 Surface temperature map: GOES-19 (NOAA CoastWatch). `sst.py` fetches it and a GitHub Action publishes it to the `sst-data` branch every 3 hours.
 Screens: `page.html` is one page with five tabs (Today, Map, Fish, Tides, More). The address after `#` picks the screen.
 Currents, sea height and deep temperature: NOAA RTOFS ocean model. `ocean.py` fetches it and a GitHub Action publishes it to the `ocean-data` branch every 6 hours.
-Rain radar: the Bahamas Met Office's own [radar map](https://radars.bahamasweather.org.bs/), read by `radar.js` straight from the visitor's browser. The notes at the top of that file say which radars are in it. `bahamas.json` holds the island shapes for its wide view, made once from Natural Earth by `coast.py`.
+Rain radar: the Bahamas Met Office's own [radar map](https://radars.bahamasweather.org.bs/), read by `radar.js` straight from the visitor's browser. The notes at the top of that file say which radars are in it. `nowcast.js` guesses whether rain will reach the Cape in the next 90 minutes, and its notes say how it was tested. `bahamas.json` holds the island shapes for its wide view, made once from Natural Earth by `coast.py`.
 Bottom structure: `depth.json`, made once from GEBCO_2020 by `depth.py`. `ocean.js` draws all the water layers and the tap readings.
 
 Fishing score and chlorophyll layers, and the spot check: `zones.json` also holds a `grid` with the score and its parts for every cell, made by `zones.py`. Saved spots, boat length and speed stay in the visitor's own browser.
